@@ -1,0 +1,57 @@
+name: Compilar ejecutable de Windows
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar Octave y Tk
+        run: sudo apt-get update && sudo apt-get install -y octave-cli python3-tk
+      - name: Dependencias
+        run: pip install -r requirements-dev.txt
+      - name: Pruebas (Python, JavaScript y Octave)
+        run: python -m pytest -v
+
+  windows:
+    needs: pruebas
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencias
+        run: pip install -r requirements-dev.txt
+      - name: Pruebas
+        run: python -m pytest -q
+      - name: Compilar con PyInstaller
+        run: pyinstaller --noconfirm --clean cajas.spec
+      - name: Prueba de arranque del ejecutable
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\AnalisisCajasCambios.exe -PassThru
+          Start-Sleep -Seconds 20
+          if ($p.HasExited) { Write-Error "El ejecutable se cerró inesperadamente (código $($p.ExitCode))"; exit 1 }
+          Stop-Process -Id $p.Id
+      - name: Preparar carpeta de entrega
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path entrega | Out-Null
+          Copy-Item dist\AnalisisCajasCambios.exe entrega\
+          Copy-Item docs\MANUAL_USUARIO.md entrega\
+          Copy-Item -Recurse matlab entrega\matlab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AnalisisCajasCambios-Windows
+          path: entrega

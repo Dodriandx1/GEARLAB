@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reporte interactivo — Cajas de cambios</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo"></h1>
+  <p id="autores"></p>
+  <p id="fecha"></p>
+  <nav id="pestanas"></nav>
+</header>
+<main>
+  <section id="vista-caja">
+    <div class="fila">
+      <aside>
+        <div class="tarjeta">
+          <h2 id="nombre-caja"></h2>
+          <div id="info-caja" class="info"></div>
+        </div>
+        <div class="tarjeta">
+          <h3>Parámetros (editables)</h3>
+          <div id="form"></div>
+          <div id="estado"></div>
+          <button id="restablecer" class="sec">Restablecer valores exportados</button>
+          <p class="info">Los cálculos y gráficas de esta página se rehacen en el navegador con el modelo en JavaScript.</p>
+        </div>
+      </aside>
+      <div>
+        <div class="tarjeta">
+          <h2>Resultados por marcha</h2>
+          <p id="resumen" class="info"></p>
+          <div class="tabla-scroll">
+            <table id="tabla">
+              <thead><tr><th>Marcha</th><th>i caja</th><th>i total</th><th>n salida [rpm]</th><th>v @ n_ref [km/h]</th>
+                <th>v máx [km/h]</th><th>T salida caja [N·m]</th><th>T eje teórico [N·m]</th><th>T eje real [N·m]</th>
+                <th>F tracción [N]</th><th>φ</th><th>Caída [rpm]</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="rejilla">
+          <div id="g1"></div><div id="g2"></div><div id="g3"></div><div id="g4"></div>
+          <div id="g5"></div><div id="g6"></div><div id="g7"></div>
+        </div>
+        <div class="tarjeta" style="margin-top:16px">
+          <h2>Verificación cruzada Python ↔ JavaScript</h2>
+          <p class="info">Valores calculados por la aplicación de escritorio (Python) frente a los recalculados aquí (JavaScript) con los datos exportados.</p>
+          <p id="verif-res"></p>
+          <div class="tabla-scroll" style="max-height:300px">
+            <table id="verif"><thead><tr><th>Marcha</th><th>Magnitud</th><th>Python</th><th>JavaScript</th><th>Error [%]</th><th>≤ 1 %</th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="vista-comp" hidden>
+    <div class="tarjeta">
+      <h2>Comparación de las tres cajas</h2>
+      <table id="tabla-comp"><thead><tr><th>Caja</th><th style="text-align:left">Nombre</th><th>Marchas</th><th>i total 1.ª</th>
+        <th>i total última</th><th>Abertura</th><th>φ medio</th><th>T eje 1.ª [N·m]</th><th>v máx [km/h]</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="rejilla"><div id="c1"></div><div id="c2"></div><div id="c3"></div><div id="c4"></div></div>
+    <div class="tarjeta" style="margin-top:16px">
+      <h2>Análisis comparativo (generado por la aplicación)</h2>
+      <pre id="analisis"></pre>
+    </div>
+  </section>
+</main>
+<footer>Generado por el software de análisis de relaciones de transmisión · Python (cálculo y escritorio) · JavaScript/HTML/CSS (reporte) · MATLAB/Octave (validación).</footer>
+<script>window.REPORTE = /*__DATOS__*/;</script>
+<script>/*__MODELO__*/</script>
+<script>/*__GRAFICAS__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>
