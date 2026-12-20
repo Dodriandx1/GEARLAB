@@ -12,9 +12,10 @@ En macOS, descomprime `GEARLAB-macOS-arm64.zip` (chip Apple) o `GEARLAB-macOS-x8
 **GEARLAB.app** a *Aplicaciones* y la primera vez ábrela con **clic derecho → Abrir**. Los datos se guardan en
 `~/Library/Application Support/GEARLAB`.
 
-En el **celular o la tablet** (Android, iPhone, iPad) abre la aplicación web https://dodriandx1.github.io/GEARLAB/
-y agrégala a la pantalla de inicio (Chrome: menú ⋮ → *Instalar aplicación*; Safari: *Compartir → Agregar a
-pantalla de inicio*). Funciona sin Internet después de la primera carga y recuerda los valores editados.
+En **Android**, instala `GEARLAB-Android.apk` (permite instalar apps de origen desconocido cuando lo pida). En
+**iPhone/iPad**, abre `GEARLAB-iOS-Xcode.zip` en un Mac con Xcode, elige tu Apple ID en *Signing* y pulsa *Run* con
+el iPhone conectado. La app móvil tiene las pestañas Caja, Resultados, Gráficas, Comparar, Hoja y Acerca de; los
+valores se editan con el teclado numérico, se pulsa **Calcular** y se guardan en el teléfono.
 
 ## 2. Pantalla principal
 

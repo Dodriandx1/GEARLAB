@@ -8,9 +8,17 @@ PKG=$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -
 echo "Paquete: $PKG"
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
-sleep 45
+sleep 60
 python3 .github/movil/recorrer_pestanas.py "$OUT"
 adb logcat -d > "$OUT/logcat.txt"
+echo "----- Registro de la app (Python y errores de Android) -----"
+grep -E "MainActivity|python\.std|AndroidRuntime|Chaquopy|chaquopy|briefcase|Briefcase|FATAL" "$OUT/logcat.txt" | tail -150
+echo "----- Fin del registro -----"
+# Capturas reducidas en base64 para poder verlas desde el registro del trabajo.
+for f in "$OUT"/*.png; do
+  convert "$f" -resize 270x -quality 70 jpg:- 2>/dev/null | base64 -w0 > "$f.b64" && \
+    { echo "CAPTURA $(basename "$f") $(cat "$f.b64")"; rm "$f.b64"; }
+done
 if ! adb shell pidof "$PKG" >/dev/null; then
   echo "La app se cerró durante la prueba."
   grep -iE "python|traceback|fatal|exception" "$OUT/logcat.txt" | tail -80
