@@ -7,6 +7,8 @@
 ![MATLAB / Octave](https://img.shields.io/badge/MATLAB%20%2F%20Octave-validaci%C3%B3n-0076A8)
 ![Windows](https://img.shields.io/badge/Windows-.exe-0078D6?logo=windows&logoColor=white)
 
+[![Descargar para Windows](https://img.shields.io/badge/⬇_DESCARGAR_.EXE-Windows-2ea44f?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Dodriandx1/Software-para-analisis-de-relaciones-de-transmision-de-cajas-de-cambio/releases/download/windows-latest/AnalisisCajasCambios.exe)
+
 Aplicación de escritorio para **calcular, graficar y comparar tres cajas de cambios automotrices**:
 relaciones de transmisión, régimen del motor, velocidad del vehículo, multiplicación del torque y
 transición entre marchas.
