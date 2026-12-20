@@ -57,7 +57,7 @@ mismos datos y se comprueban entre sí.
 Además:
 
 - **JSON** guarda los datos de las cajas, así que se editan sin tocar el código.
-- **GitHub Actions** compila el `.exe` de Windows de forma automática y comprueba que abre.
+- **GitHub Actions** compila versiones nativas para Windows y Linux y comprueba su arranque.
 - **pytest** ejecuta las pruebas automáticas, que comparan Python con JavaScript y con Octave.
 
 ---
@@ -65,7 +65,7 @@ Además:
 ## Funciones principales
 
 ### Interfaz gráfica (sin escribir comandos)
-- Identificación del programa, institución y autores (editable con el botón **Autores…**).
+- Identificación académica fija, integrada en el código y no editable desde la aplicación.
 - Selector de las tres cajas de cambios.
 - Tabla de relaciones de transmisión. Se puede editar con el **número de dientes** (una o varias
   etapas de engranajes) o con la **relación del fabricante**. También se pueden añadir o eliminar marchas.
