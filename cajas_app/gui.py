@@ -161,8 +161,15 @@ class Aplicacion(tk.Tk):
             s.theme_use("clam")
         except tk.TclError:
             pass
-        s.configure(".", background=FONDO)
-        s.configure("TLabelframe", background=FONDO)
+        s.configure(".", background=FONDO, font=("Segoe UI", 9))
+        s.configure("TFrame", background=FONDO)
+        s.configure("TLabel", background=FONDO, foreground="#24364b", font=("Segoe UI", 9))
+        s.configure("TLabelframe", background=FONDO, bordercolor="#d5dfeb", relief="solid")
+        s.configure("TLabelframe.Label", background=FONDO, foreground=AZUL, font=("Segoe UI", 9, "bold"))
+        s.configure("TButton", padding=(11, 7), font=("Segoe UI", 9, "bold"), background="#dce7f2", foreground="#10243b")
+        s.map("TButton", background=[("active", "#c5d8eb"), ("pressed", "#b3cbe3")])
+        s.configure("TEntry", padding=(8, 7), fieldbackground="#ffffff", foreground="#14243a")
+        s.configure("TCombobox", padding=(7, 6), fieldbackground="#ffffff", foreground="#14243a")
         s.configure("TLabelframe.Label", foreground=AZUL, font=("Segoe UI", 9, "bold"))
         s.configure("Titulo.TLabel", font=("Segoe UI", 19, "bold"), foreground="white", background=AZUL)
         s.configure("Sub.TLabel", font=("Segoe UI", 9), foreground="#dce6f0", background=AZUL)
