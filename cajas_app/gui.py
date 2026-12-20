@@ -710,8 +710,11 @@ class Aplicacion(tk.Tk):
 
         der = ttk.PanedWindow(t, orient="vertical")
         der.grid(row=0, column=1, sticky="nsew")
-        self.pg_comp = PanelGrafica(der, figsize=(9, 5))
-        der.add(self.pg_comp, weight=3)
+        # La gráfica comparativa se crea solo cuando el usuario la solicita.
+        # Así se evita reservar una segunda figura Matplotlib durante el arranque.
+        self.fr_graf_comp = ttk.Frame(der)
+        der.add(self.fr_graf_comp, weight=3)
+        self.pg_comp = None
         fr = ttk.Frame(der)
         der.add(fr, weight=2)
         self.txt_comp = tk.Text(fr, font=("Consolas", 9), wrap="none", background="white")
@@ -719,7 +722,6 @@ class Aplicacion(tk.Tk):
         self.txt_comp.configure(yscrollcommand=sy.set)
         sy.pack(side="right", fill="y")
         self.txt_comp.pack(fill="both", expand=True)
-        self.pg_comp.mensaje("Pulse «Comparar» para analizar las tres cajas.")
 
     def _tab_validacion(self):
         t = ttk.Frame(self.nb, padding=8)
@@ -1423,6 +1425,9 @@ class Aplicacion(tk.Tk):
     def _dibujar_comp(self):
         if not self.res_comp:
             return
+        if self.pg_comp is None:
+            self.pg_comp = PanelGrafica(self.fr_graf_comp, figsize=(9, 5))
+            self.pg_comp.pack(fill="both", expand=True)
         graficas.dibujar_comparacion(self.pg_comp.fig, self.cb_comp.current(), self.res_comp, self.titulo_comp)
         self.pg_comp.canvas.draw_idle()
 
