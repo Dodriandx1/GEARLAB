@@ -5,7 +5,7 @@
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)
 ![MATLAB / Octave](https://img.shields.io/badge/MATLAB%20%2F%20Octave-validaci%C3%B3n-0076A8)
-![Windows](https://img.shields.io/badge/Windows-.exe-0078D6?logo=windows&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-.exe-0078D6?logo=windows&logoColor=white)\n![Linux](https://img.shields.io/badge/Linux-binario- FCC624?logo=linux&logoColor=black)
 
 [![Descargar para Windows](https://img.shields.io/badge/⬇_DESCARGAR_.EXE-Windows-2ea44f?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Dodriandx1/Software-para-analisis-de-relaciones-de-transmision-de-cajas-de-cambio/releases/download/windows-latest/AnalisisCajasCambios.exe)
 
@@ -307,9 +307,9 @@ dependencias, ejecuta las pruebas y deja el ejecutable en la carpeta `dist`.
 - [x] Hoja de cálculo con el formato del docente.
 - [x] Datos reales de la Caja N.º 1 (tarea anterior).
 - [x] Validación analítica, con MATLAB/Octave y con JavaScript.
-- [x] Ejecutable de Windows compilado y probado de forma automática.
+- [x] Compilación automatizada para Windows y Linux (la publicación queda condicionada a que pasen las pruebas y los arranques).
 - [ ] Cargar los datos reales de las cajas N.º 2 (laboratorio) y N.º 3 (manual de servicio).
-- [ ] Probar el ejecutable en un ordenador distinto al de desarrollo.
+- [ ] Probar ambos binarios en equipos Windows y Linux distintos a los de desarrollo.
 - [ ] Informe técnico en PDF y video demostrativo.
 
 ---
