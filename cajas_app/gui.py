@@ -1774,9 +1774,15 @@ class Aplicacion(tk.Tk):
             c.setdefault("supuestos", [])
             if nota not in c["supuestos"]:
                 c["supuestos"].append(nota)
+            try:
+                datos.guardar(self.datos)
+            except OSError as exc:
+                messagebox.showerror("Guardar importación", f"No se pudieron guardar los datos: {exc}", parent=d)
+                return
             t_fuente.delete("1.0", "end")
             t_fuente.insert("end", c["fuente"])
             ejemplo.set(True)
+            self.cargar_caja(self.idx)
             self._llenar_relaciones()
             self.calcular(silencioso=True)
             self.estado.set(f"Importación: {aplicadas} relaciones de marcha detectadas desde {Path(ruta).name}.")
