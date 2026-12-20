@@ -14,7 +14,7 @@ En macOS, descomprime `GEARLAB-macOS-arm64.zip` (chip Apple) o `GEARLAB-macOS-x8
 
 En **Android**, instala `GEARLAB-Android.apk` (permite instalar apps de origen desconocido cuando lo pida). En
 **iPhone/iPad**, abre `GEARLAB-iOS-Xcode.zip` en un Mac con Xcode, elige tu Apple ID en *Signing* y pulsa *Run* con
-el iPhone conectado. La app móvil tiene las pestañas Caja, Resultados, Gráficas, Comparar, Hoja y Acerca de; los
+el iPhone conectado. La app móvil tiene las pestañas Caja (con los datos del proyecto al final), Resultados, Gráficas, Comparar y Hoja; los
 valores se editan con el teclado numérico, se pulsa **Calcular** y se guardan en el teléfono.
 
 ## 2. Pantalla principal

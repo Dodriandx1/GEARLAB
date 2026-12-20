@@ -179,6 +179,14 @@ con zoom y guardar como imagen.
 
 ## Capturas de pantalla
 
+### App nativa para Android
+Capturas tomadas en el emulador de Android durante la compilación automática. Pestañas: Caja
+(datos editables), Resultados, Gráficas (dibujadas con el lienzo nativo), Comparar y Hoja.
+
+| Caja | Gráficas | Comparar | Hoja |
+|:---:|:---:|:---:|:---:|
+| ![Caja](docs/capturas/19_android_caja.jpg) | ![Gráficas](docs/capturas/20_android_graficas.jpg) | ![Comparar](docs/capturas/21_android_comparar.jpg) | ![Hoja](docs/capturas/22_android_hoja.jpg) |
+
 ### Tema oscuro
 Selector **Apariencia** en el encabezado: Claro, Oscuro o Sistema.
 
