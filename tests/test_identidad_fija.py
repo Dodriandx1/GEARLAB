@@ -42,3 +42,30 @@ def test_guardar_no_permite_alterar_identidad_academica(tmp_path):
     assert guardado["proyecto"]["curso"] == "Sistemas Automotrices 5-EIA-X — II-GYE-2026"
     assert guardado["proyecto"]["autores"] == ["LUIS ADRIAN PEÑAFIEL FAJARDO"]
     assert guardado["proyecto"]["docente"] == "ING ERASMO ISRAEL GARCIA OCHOA"
+
+
+def test_carpeta_usuario_usa_directorio_localappdata_en_windows(monkeypatch, tmp_path):
+    monkeypatch.setattr(datos.sys, "platform", "win32")
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
+    assert datos.carpeta_usuario() == tmp_path / "Local" / "GEARLAB"
+
+
+def test_carpeta_usuario_respeta_xdg_data_home_en_linux(monkeypatch, tmp_path):
+    monkeypatch.setattr(datos.sys, "platform", "linux")
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "datos"))
+    assert datos.carpeta_usuario() == tmp_path / "datos" / "gearlab"
+
+
+def test_ruta_usuario_migra_datos_antiguos(monkeypatch, tmp_path):
+    proyecto = tmp_path / "proyecto"
+    datos_dir = proyecto / "datos"
+    datos_dir.mkdir(parents=True)
+    antigua = datos_dir / datos.NOMBRE_USUARIO
+    antigua.write_text('{"proyecto": {}, "cajas": []}', encoding="utf-8")
+    monkeypatch.setattr(datos.sys, "platform", "linux")
+    monkeypatch.setattr(datos, "__file__", str(proyecto / "cajas_app" / "datos.py"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "usuario"))
+    nueva = datos.ruta_usuario()
+    assert nueva.is_file()
+    assert json.loads(nueva.read_text(encoding="utf-8"))["cajas"] == []
+    assert antigua.is_file()

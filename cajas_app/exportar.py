@@ -4,9 +4,6 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from matplotlib.backends.backend_pdf import PdfPages
-from matplotlib.figure import Figure
-
 from . import graficas
 from .modelo import Resultados, curvas
 
@@ -161,6 +158,9 @@ def exportar_csv(carpeta: Path, resultados: list):
 
 def exportar_graficas(carpeta: Path, resultados: list, comparacion=None, dpi=200):
     """Guarda todas las gráficas en PNG y en un único PDF."""
+    from matplotlib.backends.backend_pdf import PdfPages
+    from matplotlib.figure import Figure
+
     carpeta = Path(carpeta)
     carpeta.mkdir(parents=True, exist_ok=True)
     pdf_ruta = carpeta / "graficas.pdf"

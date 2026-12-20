@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -44,10 +45,14 @@ def carpeta_assets() -> Path:
 
 
 def carpeta_usuario() -> Path:
-    """Carpeta escribible junto al ejecutable (o al proyecto)."""
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent
-    return Path(__file__).resolve().parent.parent / "datos"
+    """Directorio de datos persistentes del usuario, independiente del ejecutable."""
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+        return base / "GEARLAB"
+    if sys.platform.startswith("linux"):
+        base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+        return base / "gearlab"
+    return Path.home() / ".local" / "share" / "gearlab"
 
 
 def ruta_predeterminada() -> Path:
@@ -55,7 +60,15 @@ def ruta_predeterminada() -> Path:
 
 
 def ruta_usuario() -> Path:
-    return carpeta_usuario() / NOMBRE_USUARIO
+    carpeta = carpeta_usuario()
+    carpeta.mkdir(parents=True, exist_ok=True)
+    ruta = carpeta / NOMBRE_USUARIO
+    if not ruta.exists():
+        antigua = (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False)
+                   else Path(__file__).resolve().parent.parent / "datos") / NOMBRE_USUARIO
+        if antigua != ruta and antigua.is_file():
+            shutil.copy2(antigua, ruta)
+    return ruta
 
 
 def cargar(ruta: Path | None = None) -> dict:

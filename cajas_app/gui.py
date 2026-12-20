@@ -9,12 +9,6 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-import matplotlib
-
-matplotlib.use("TkAgg")
-from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk  # noqa: E402
-from matplotlib.figure import Figure  # noqa: E402
-
 from . import analisis, busqueda_online, datos, exportar, graficas, hoja, modelo, multilenguaje, validacion  # noqa: E402
 from .modelo import calcular, diametro_neumatico_mm, relacion_desde_pares  # noqa: E402
 
@@ -82,6 +76,11 @@ class PanelGrafica(ttk.Frame):
 
     def __init__(self, master, figsize=(8, 5)):
         super().__init__(master)
+        import matplotlib
+        matplotlib.use("TkAgg")
+        from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
+        from matplotlib.figure import Figure
+
         self.fig = Figure(figsize=figsize, dpi=90)
         self.canvas = FigureCanvasTkAgg(self.fig, master=self)
         barra = NavigationToolbar2Tk(self.canvas, self, pack_toolbar=False)
@@ -153,7 +152,6 @@ class Aplicacion(tk.Tk):
         self._construir()
         self.cargar_caja(0)
         self.calcular(silencioso=True)
-        self.dibujar_grafica()
 
     # ------------------------------------------------------------------ UI
     def _estilos(self):
@@ -216,6 +214,7 @@ class Aplicacion(tk.Tk):
         self._tab_validacion()
         self._tab_ecuaciones()
         self._tab_busqueda_online()
+        self.nb.bind("<<NotebookTabChanged>>", self._al_cambiar_pestana)
 
     def _actualizar_cabecera(self):
         p = self.datos["proyecto"]
@@ -671,8 +670,19 @@ class Aplicacion(tk.Tk):
         ttk.Button(bar, text="◀", width=3, command=lambda: self._mover_graf(-1)).pack(side="left")
         ttk.Button(bar, text="▶", width=3, command=lambda: self._mover_graf(1)).pack(side="left")
         ttk.Button(bar, text="Guardar PNG…", command=self._guardar_png).pack(side="right")
-        self.pg = PanelGrafica(t)
-        self.pg.pack(fill="both", expand=True, pady=(4, 0))
+        self.fr_grafica = ttk.Frame(t)
+        self.fr_grafica.pack(fill="both", expand=True, pady=(4, 0))
+        self.pg = None
+
+    def _asegurar_grafica(self):
+        if self.pg is None:
+            self.pg = PanelGrafica(self.fr_grafica)
+            self.pg.pack(fill="both", expand=True)
+        return self.pg
+
+    def _al_cambiar_pestana(self, _evento=None):
+        if self.nb.select() == str(self.tab_graf):
+            self.dibujar_grafica()
 
     def _tab_comparacion(self):
         t = self.tab_comp = ttk.Frame(self.nb, padding=6)
@@ -775,7 +785,7 @@ class Aplicacion(tk.Tk):
 
         # Nombre de clase estable para que Linux identifique la aplicación.
         try:
-            self.wm_class("GEARLAB", "GEARLAB")
+            self.tk.call("wm", "class", self._w, "GEARLAB")
         except tk.TclError:
             pass
 
@@ -1303,15 +1313,18 @@ class Aplicacion(tk.Tk):
             self.dibujar_grafica()
 
     def dibujar_grafica(self):
+        if self.pg is None and self.nb.select() != str(self.tab_graf):
+            return
+        panel = self._asegurar_grafica()
         if not self.res:
-            self.pg.mensaje("Corrija los datos y pulse «Calcular».")
+            panel.mensaje("Corrija los datos y pulse «Calcular».")
             return
         sel = self.seleccion()
         if not sel:
-            self.pg.mensaje("Seleccione al menos una marcha en la pestaña «Relaciones».")
+            panel.mensaje("Seleccione al menos una marcha en la pestaña «Relaciones».")
             return
-        graficas.dibujar(self.pg.fig, self.cb_graf.current(), self.res, sel)
-        self.pg.canvas.draw_idle()
+        graficas.dibujar(panel.fig, self.cb_graf.current(), self.res, sel)
+        panel.canvas.draw_idle()
 
     def _mover_graf(self, d):
         self.cb_graf.current((self.cb_graf.current() + d) % len(graficas.GRAFICAS))

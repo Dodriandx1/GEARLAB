@@ -85,11 +85,15 @@ jobs:
           python assets/build_icon.py
           pyinstaller --noconfirm --clean cajas.spec
       - name: Probar arranque sin pantalla
-        env:
-          MPLBACKEND: Agg
         run: |
-          timeout 20s xvfb-run -a dist/GEARLAB || code=$?
-          if [ "${code:-0}" -ne 124 ] && [ "${code:-0}" -ne 0 ]; then exit "$code"; fi
+          set +e
+          timeout 20s xvfb-run -a dist/GEARLAB
+          code=$?
+          set -e
+          if [ "$code" -ne 124 ]; then
+            echo "GEARLAB no permaneció abierto durante la prueba (código $code)."
+            exit 1
+          fi
       - name: Preparar entrega Linux
         run: |
           mkdir -p entrega
