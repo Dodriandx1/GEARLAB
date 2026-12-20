@@ -1,6 +1,6 @@
 :root {
   --azul: #1f4e79; --fondo: #f4f6f9; --tarjeta: #ffffff; --texto: #191919; --texto2: #666666;
-  --borde: #dde3ea; --ok: #00701a; --mal: #b00020;
+  --borde: #dde3ea; --ok: #00701a; --mal: #b00020; --cabecera: #eef3f8; --rejilla: #e3e3e3;
 }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--fondo); color: var(--texto); font-size: 14px; }
@@ -18,34 +18,64 @@ main { padding: 16px 22px 40px; }
 .info { font-size: 12.5px; color: var(--texto2); }
 .aviso { color: var(--mal); font-weight: 600; margin-top: 6px; }
 #form label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0; font-size: 12.5px; }
-#form input { width: 92px; padding: 4px 6px; border: 1px solid var(--borde); border-radius: 4px; text-align: right; font: inherit; }
+#form input { width: 92px; padding: 4px 6px; border: 1px solid var(--borde); border-radius: 4px; text-align: right; font: inherit; background: var(--tarjeta); color: var(--texto); }
 #form input.error { background: #ffd6d6; border-color: var(--mal); }
-button.sec { margin-top: 8px; width: 100%; padding: 7px; border: 1px solid var(--azul); color: var(--azul); background: #fff; border-radius: 5px; cursor: pointer; }
+button.sec { margin-top: 8px; width: 100%; padding: 7px; border: 1px solid var(--azul); color: var(--azul); background: var(--tarjeta); border-radius: 5px; cursor: pointer; }
 #estado { color: var(--mal); font-size: 12px; min-height: 1em; }
 table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-th { background: #eef3f8; color: var(--azul); font-weight: 600; padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--borde); }
-td { padding: 5px 6px; text-align: right; border-bottom: 1px solid #eef0f3; }
+th { background: var(--cabecera); color: var(--azul); font-weight: 600; padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--borde); }
+td { padding: 5px 6px; text-align: right; border-bottom: 1px solid var(--borde); }
 th:first-child, td:first-child, #tabla-comp td:nth-child(2) { text-align: left; }
 .tabla-scroll { overflow-x: auto; }
 .pt { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
-.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 16px; }
 .rejilla > div { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px; padding: 8px; }
 .ok { color: var(--ok); } .mal { color: var(--mal); }
-pre#analisis { white-space: pre-wrap; font-size: 12px; background: #fbfcfd; padding: 10px; border-radius: 6px; max-height: 520px; overflow: auto; }
+pre#analisis { white-space: pre-wrap; font-size: 12px; background: var(--fondo); padding: 10px; border-radius: 6px; max-height: 520px; overflow: auto; }
 footer { color: var(--texto2); font-size: 11.5px; padding: 0 22px 20px; }
 /* Gráficas SVG */
 .grafica { display: block; font-family: inherit; }
 .g-titulo { font-size: 13.5px; font-weight: 700; fill: var(--texto); }
 .g-sub { font-size: 11px; fill: var(--texto2); }
-.g-rejilla { stroke: #e3e3e3; stroke-width: 1; }
+.g-rejilla { stroke: var(--rejilla); stroke-width: 1; }
 .g-eje { stroke: #b5b5b5; stroke-width: 1; }
 .g-marca { font-size: 10.5px; fill: var(--texto2); }
 .g-etq { font-size: 11.5px; fill: var(--texto2); }
 .g-valor { font-size: 10.5px; fill: var(--texto); }
 .g-cruz { stroke: #999; stroke-dasharray: 3 3; }
-.g-punto { fill: #fff; stroke-width: 2.5; }
+.g-punto { fill: var(--tarjeta); stroke-width: 2.5; }
 .g-barra:hover { opacity: .85; }
 .g-leyenda { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--texto); padding: 2px 8px 4px 62px; }
 .g-leyenda i { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
-.g-tip { display: none; position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--borde); box-shadow: 0 2px 8px rgba(0,0,0,.12); border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.45; min-width: 150px; z-index: 5; }
+.g-tip { display: none; position: absolute; pointer-events: none; background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); box-shadow: 0 2px 8px rgba(0,0,0,.12); border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.45; min-width: 150px; z-index: 5; }
 @media print { nav, #form, button { display: none; } .rejilla { grid-template-columns: 1fr; } }
+
+/* Tema oscuro automático (sigue la configuración del sistema / navegador) */
+@media (prefers-color-scheme: dark) {
+  :root { --azul: #7fb4e8; --fondo: #141a23; --tarjeta: #1d2530; --texto: #e3e9f1; --texto2: #9aa8b8;
+          --borde: #2f3a48; --ok: #3ccf6a; --mal: #ff6b7f; --cabecera: #232c38; --rejilla: #2c3642; }
+  header { background: #101d32; }
+  nav button.activa { color: #7fe3d6; }
+  #form input.error { background: #5c2730; }
+}
+/* Tabletas y teléfonos (Android, iPhone, iPad) */
+.fila > *, .rejilla > * { min-width: 0; }   /* las columnas pueden encogerse en pantallas pequeñas */
+.tarjeta > table { display: block; overflow-x: auto; }
+@media (max-width: 900px) {
+  .fila { grid-template-columns: 1fr; }
+  main { padding: 12px 12px 32px; }
+  header { padding: 12px 14px 0; }
+  header h1 { font-size: 18px; }
+  nav { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  nav button { white-space: nowrap; padding: 10px 14px; min-height: 42px; }
+  #form { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); column-gap: 18px; }
+}
+@media (max-width: 520px) {
+  body { font-size: 13px; }
+  header p { font-size: 11.5px; }
+  .tarjeta { padding: 12px; border-radius: 10px; }
+  #form input { width: 96px; font-size: 16px; padding: 7px 8px; } /* 16 px evita el zoom automático de iOS */
+  button.sec { padding: 11px; font-size: 14px; }
+  .g-leyenda { padding-left: 8px; }
+  footer { padding: 0 12px 16px; }
+}

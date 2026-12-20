@@ -3,14 +3,14 @@ from __future__ import annotations
 
 import re
 import sys
-import threading
 import webbrowser
 from urllib.parse import quote_plus
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
+import tkinter.font as tkfont
 
-from . import analisis, busqueda_online, datos, exportar, graficas, hoja, modelo, multilenguaje, validacion, importacion_documentos  # noqa: E402
+from . import analisis, datos, exportar, graficas, hoja, modelo, multilenguaje, tema, validacion, importacion_documentos  # noqa: E402
 from .modelo import calcular, diametro_neumatico_mm, relacion_desde_pares  # noqa: E402
 
 FUENTE_UI = "DejaVu Sans" if sys.platform.startswith("linux") else "Segoe UI"
@@ -57,19 +57,29 @@ def fmt(x, d=2):
 class PanelDesplazable(ttk.Frame):
     """Marco con barra de desplazamiento vertical."""
 
-    def __init__(self, master, ancho=340, **kw):
+    def __init__(self, master, ancho=340, horizontal=False, **kw):
         super().__init__(master, **kw)
+        self.horizontal = horizontal
         self.canvas = tk.Canvas(self, width=ancho, highlightthickness=0, background=FONDO)
         barra = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
         self.interior = ttk.Frame(self.canvas, padding=6)
         self.interior.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
         self._win = self.canvas.create_window((0, 0), window=self.interior, anchor="nw")
-        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(self._win, width=e.width))
+        self.canvas.bind("<Configure>", self._ajustar_ancho)
         self.canvas.configure(yscrollcommand=barra.set)
-        self.canvas.pack(side="left", fill="both", expand=True)
+        if horizontal:
+            barra_x = ttk.Scrollbar(self, orient="horizontal", command=self.canvas.xview)
+            self.canvas.configure(xscrollcommand=barra_x.set)
+            barra_x.pack(side="bottom", fill="x")
         barra.pack(side="right", fill="y")
+        self.canvas.pack(side="left", fill="both", expand=True)
         self.interior.bind("<Enter>", lambda e: self.canvas.bind_all("<MouseWheel>", self._rueda))
         self.interior.bind("<Leave>", lambda e: self.canvas.unbind_all("<MouseWheel>"))
+
+    def _ajustar_ancho(self, e):
+        # Con desplazamiento horizontal el contenido conserva su ancho natural si no cabe.
+        ancho = max(e.width, self.interior.winfo_reqwidth()) if self.horizontal else e.width
+        self.canvas.itemconfigure(self._win, width=ancho)
 
     def _rueda(self, e):
         self.canvas.yview_scroll(int(-e.delta / 120) or (-1 if e.delta > 0 else 1), "units")
@@ -87,14 +97,56 @@ class PanelGrafica(ttk.Frame):
 
         self.fig = Figure(figsize=figsize, dpi=90)
         self.canvas = FigureCanvasTkAgg(self.fig, master=self)
-        barra = NavigationToolbar2Tk(self.canvas, self, pack_toolbar=False)
-        barra.update()
-        barra.pack(side="bottom", fill="x")
+        self.barra = NavigationToolbar2Tk(self.canvas, self, pack_toolbar=False)
+        self.barra.update()
+        for w in [self.barra, *self.barra.winfo_children()]:   # mismo fondo que la interfaz
+            try:
+                w.configure(background=FONDO)
+            except tk.TclError:
+                pass
+        self.barra.pack(side="bottom", fill="x")
+        # Tamaño solicitado pequeño: la figura se adapta al espacio disponible sin forzar la ventana.
+        self.canvas.get_tk_widget().configure(width=360, height=240)
         self.canvas.get_tk_widget().pack(side="top", fill="both", expand=True)
+        self.redibujar = None          # función que vuelve a dibujar la figura actual
+        self._pendiente = None
+        self._tam = (0, 0)
+        self.canvas.get_tk_widget().bind("<Configure>", self._al_redimensionar, add="+")
+
+    def escala(self) -> float:
+        """Factor de tamaño de letra según el ancho disponible (ventana dividida = letra menor)."""
+        widget = self.canvas.get_tk_widget()
+        widget.update_idletasks()
+        ancho = widget.winfo_width()
+        if ancho <= 1:
+            return 1.0
+        return max(0.72, min(1.0, ancho / 720))
+
+    def _al_redimensionar(self, e):
+        if (e.width, e.height) == self._tam:
+            return
+        self._tam = (e.width, e.height)
+        if self._pendiente:
+            self.after_cancel(self._pendiente)
+        # Se espera a que el usuario termine de redimensionar antes de recalcular el diseño.
+        self._pendiente = self.after(180, self._redibujar_ahora)
+
+    def _redibujar_ahora(self):
+        self._pendiente = None
+        if self.redibujar:
+            self.redibujar()
+
+    def recolorear_iconos(self):
+        for boton in getattr(self.barra, "_buttons", {}).values():
+            try:
+                self.barra._set_image_for_button(boton)
+            except Exception:  # noqa: BLE001 — iconos opcionales
+                pass
 
     def mensaje(self, texto):
         self.fig.clear()
-        self.fig.text(0.5, 0.5, texto, ha="center", va="center", color="#666666", fontsize=11, wrap=True)
+        self.fig.set_facecolor(graficas.FONDO_FIG)
+        self.fig.text(0.5, 0.5, texto, ha="center", va="center", color=graficas.TEXTO_2, fontsize=11, wrap=True)
         self.canvas.draw_idle()
 
 
@@ -149,65 +201,141 @@ class Aplicacion(tk.Tk):
         p = self.datos["proyecto"]
         self.title(f"GEARLAB · Análisis de transmisiones  |  v{p.get('version', '2.0')}")
         self.geometry("1280x800")
-        self.minsize(1024, 680)
+        # Tamaño mínimo pequeño: la ventana puede ocupar media pantalla (pantalla dividida).
+        self.minsize(720, 500)
+        self.pref_tema = tema.leer_preferencia()
+        self.nombre_tema = tema.resolver(self.pref_tema)
+        self.pal = tema.PALETAS[self.nombre_tema]
+        self._colores_tk = {}          # colores originales de los widgets Tk clásicos
+        self._ultimo_formulario = None  # evita recalcular si no cambió ningún dato
+        self._pendientes = set()        # pestañas que deben refrescarse al mostrarse
+        self._panel_visible = True
+        self._panel_manual = None       # None = automático según el ancho de la ventana
+        self._cond_manual = None
         self.configure(background=FONDO)
         self._cargar_icono()
         self._estilos()
         self._construir()
         self.cargar_caja(0)
         self.calcular(silencioso=True)
+        if self.nombre_tema != "claro":
+            self.aplicar_tema(self.pref_tema, guardar=False)
+        self.bind("<Configure>", self._al_redimensionar_ventana, add="+")
+        if self.pref_tema == "sistema":
+            self.after(5000, self._vigilar_tema_sistema)
 
     # ------------------------------------------------------------------ UI
     def _estilos(self):
+        pal = self.pal
         s = ttk.Style(self)
         try:
             s.theme_use("clam")
         except tk.TclError:
             pass
-        s.configure(".", background=FONDO, font=(FUENTE_UI, 9))
-        s.configure("TFrame", background=FONDO)
-        s.configure("TLabel", background=FONDO, foreground="#24364b", font=(FUENTE_UI, 9))
-        s.configure("TLabelframe", background=FONDO, bordercolor="#d5dfeb", relief="solid")
-        s.configure("TLabelframe.Label", background=FONDO, foreground=AZUL, font=(FUENTE_UI, 9, "bold"))
-        s.configure("TButton", padding=(11, 7), font=(FUENTE_UI, 9, "bold"), background="#dce7f2", foreground="#10243b")
-        s.map("TButton", background=[("active", "#c5d8eb"), ("pressed", "#b3cbe3")])
-        s.configure("TEntry", padding=(8, 7), fieldbackground="#ffffff", foreground="#14243a")
-        s.configure("TCombobox", padding=(7, 6), fieldbackground="#ffffff", foreground="#14243a")
-        s.configure("TLabelframe.Label", foreground=AZUL, font=(FUENTE_UI, 9, "bold"))
+        fondo, sup, txt, fuerte = pal["fondo"], pal["superficie"], pal["texto"], pal["texto_fuerte"]
+        s.configure(".", background=fondo, foreground=txt, font=(FUENTE_UI, 9), bordercolor=pal["borde"],
+                    lightcolor=pal["borde"], darkcolor=pal["borde"], troughcolor=pal["superficie2"],
+                    selectbackground=pal["seleccion"], selectforeground=fuerte, insertcolor=fuerte)
+        s.map(".", foreground=[("disabled", pal["texto_inactivo"])])
+        s.configure("TFrame", background=fondo)
+        s.configure("TLabel", background=fondo, foreground=txt, font=(FUENTE_UI, 9))
+        s.configure("TLabelframe", background=fondo, bordercolor=pal["borde"], relief="solid")
+        s.configure("TLabelframe.Label", background=fondo, foreground=pal["titulo_seccion"],
+                    font=(FUENTE_UI, 9, "bold"))
+        s.configure("TButton", padding=(11, 7), font=(FUENTE_UI, 9, "bold"), background=pal["boton"],
+                    foreground=fuerte)
+        s.map("TButton", background=[("disabled", pal["boton_inactivo"]), ("pressed", pal["boton_pulsado"]),
+                                     ("active", pal["boton_activo"])],
+              foreground=[("disabled", pal["texto_inactivo"])])
+        s.configure("TCheckbutton", background=fondo, foreground=txt, indicatorbackground=pal["entrada"],
+                    indicatorforeground=fuerte)
+        s.map("TCheckbutton", background=[("active", fondo)])
+        s.configure("TRadiobutton", background=fondo, foreground=txt, indicatorbackground=pal["entrada"],
+                    indicatorforeground=fuerte)
+        s.map("TRadiobutton", background=[("active", fondo)])
+        s.configure("TEntry", padding=(8, 7), fieldbackground=pal["entrada"], foreground=fuerte)
+        s.map("TEntry", fieldbackground=[("readonly", pal["superficie2"]), ("disabled", pal["boton_inactivo"])])
+        s.configure("TCombobox", padding=(7, 6), fieldbackground=pal["entrada"], foreground=fuerte,
+                    background=pal["boton"], arrowcolor=fuerte)
+        s.map("TCombobox", fieldbackground=[("readonly", pal["entrada"])],
+              foreground=[("readonly", fuerte)], selectbackground=[("readonly", pal["entrada"])],
+              selectforeground=[("readonly", fuerte)])
+        s.configure("TScrollbar", background=pal["boton"], arrowcolor=txt)
+        s.configure("TPanedwindow", background=fondo)
+        s.configure("Sash", sashthickness=6, background=pal["borde"])
         s.configure("Titulo.TLabel", font=(FUENTE_UI, 19, "bold"), foreground="white", background=AZUL)
         s.configure("Sub.TLabel", font=(FUENTE_UI, 9), foreground="#dce6f0", background=AZUL)
         s.configure("Cab.TFrame", background=AZUL)
+        s.configure("Cab.TButton", padding=(8, 4), background="#1d3150", foreground="white")
+        s.map("Cab.TButton", background=[("pressed", "#2c4870"), ("active", "#26406a")])
+        s.configure("Cab.TLabel", background=AZUL, foreground="#c5d2e2", font=(FUENTE_UI, 9))
+        s.configure("Seccion.TLabel", foreground=pal["titulo_seccion"], font=(FUENTE_UI, 10, "bold"))
+        s.configure("Resumen.TLabel", foreground=pal["titulo_seccion"], font=(FUENTE_UI, 9, "bold"))
         s.configure("Aviso.TLabel", foreground=ROJO, font=(FUENTE_UI, 8, "bold"), wraplength=300)
-        s.configure("Info.TLabel", foreground="#444444", font=(FUENTE_UI, 8), wraplength=300)
+        s.configure("Info.TLabel", foreground=pal["texto2"], font=(FUENTE_UI, 8), wraplength=300)
+        s.configure("Proximo.TLabel", foreground=pal["titulo_seccion"], font=(FUENTE_UI, 16, "bold"))
         s.configure("Accion.TButton", font=(FUENTE_UI, 9, "bold"))
-        s.configure("Error.TEntry", fieldbackground="#ffd6d6")
-        s.configure("Treeview", rowheight=28, background="#ffffff", fieldbackground="#ffffff", foreground="#17263c", font=(FUENTE_UI, 9))
-        s.configure("Treeview.Heading", font=(FUENTE_UI, 9, "bold"), background="#dce7f2", foreground="#10243b")
-        s.map("Treeview", background=[("selected", "#c7f3ed")], foreground=[("selected", "#10243b")])
-        s.configure("TNotebook", background=FONDO, borderwidth=0)
-        s.configure("TNotebook.Tab", padding=(14, 9), font=(FUENTE_UI, 9, "bold"))
-        s.map("TNotebook.Tab", background=[("selected", "#ffffff")], foreground=[("selected", AZUL)])
+        s.configure("Error.TEntry", fieldbackground=pal["error"])
+        s.configure("Treeview", rowheight=28, background=sup, fieldbackground=sup, foreground=fuerte,
+                    font=(FUENTE_UI, 9))
+        s.configure("Treeview.Heading", font=(FUENTE_UI, 9, "bold"), background=pal["boton"], foreground=fuerte)
+        s.map("Treeview.Heading", background=[("active", pal["boton_activo"])])
+        s.map("Treeview", background=[("selected", pal["seleccion"])], foreground=[("selected", fuerte)])
+        s.configure("TNotebook", background=fondo, borderwidth=0)
+        s.configure("TNotebook.Tab", padding=self._relleno_pestanas(), font=(FUENTE_UI, 9, "bold"),
+                    background=pal["pestana"], foreground=txt)
+        s.map("TNotebook.Tab", background=[("selected", pal["pestana_activa"])],
+              foreground=[("selected", pal["titulo_seccion"])])
+        # Listas desplegables de los Combobox (widgets Tk clásicos)
+        self.option_add("*TCombobox*Listbox.background", pal["entrada"])
+        self.option_add("*TCombobox*Listbox.foreground", fuerte)
+        self.option_add("*TCombobox*Listbox.selectBackground", pal["seleccion"])
+        self.option_add("*TCombobox*Listbox.selectForeground", fuerte)
+
+    def _relleno_pestanas(self):
+        return getattr(self, "_relleno_tab", (14, 9))
 
     def _construir(self):
         # Encabezado: identificación del programa y autores
         cab = ttk.Frame(self, style="Cab.TFrame", padding=(12, 8))
         cab.pack(side="top", fill="x")
+        cab.columnconfigure(1, weight=1)
+        self.btn_panel = ttk.Button(cab, text="◀ Panel", style="Cab.TButton", width=8,
+                                    command=self.alternar_panel)
+        self.btn_panel.grid(row=0, column=0, rowspan=2, sticky="w", padx=(0, 12))
         self.lbl_titulo = ttk.Label(cab, style="Titulo.TLabel")
-        self.lbl_titulo.pack(anchor="w")
+        self.lbl_titulo.grid(row=0, column=1, sticky="w")
         self.lbl_autores = ttk.Label(cab, style="Sub.TLabel")
-        self.lbl_autores.pack(anchor="w")
+        self.lbl_autores.grid(row=1, column=1, sticky="w")
+        tem = ttk.Frame(cab, style="Cab.TFrame")
+        tem.grid(row=0, column=2, rowspan=2, sticky="e", padx=(12, 0))
+        ttk.Label(tem, text="Apariencia", style="Cab.TLabel").pack(anchor="w")
+        nombres = list(tema.OPCIONES)
+        self.cb_tema = ttk.Combobox(tem, state="readonly", values=nombres, width=9)
+        self.cb_tema.current(list(tema.OPCIONES.values()).index(self.pref_tema))
+        self.cb_tema.pack()
+        self.cb_tema.bind("<<ComboboxSelected>>",
+                          lambda e: self.aplicar_tema(tema.OPCIONES[self.cb_tema.get()]))
+        # El subtítulo se ajusta al ancho disponible en lugar de cortarse.
+        def ajustar_cabecera(e):
+            libre = max(200, e.width - self.btn_panel.winfo_width() - tem.winfo_width() - 60)
+            self.lbl_autores.configure(wraplength=libre)
+            tam = 19 if e.width >= 1150 else 15 if e.width >= 860 else 12
+            self.lbl_titulo.configure(font=(FUENTE_UI, tam, "bold"), wraplength=libre)
+        cab.bind("<Configure>", ajustar_cabecera, add="+")
         self._actualizar_cabecera()
 
         self.estado = tk.StringVar(value="Listo.")
         ttk.Label(self, textvariable=self.estado, relief="sunken", anchor="w", padding=(6, 2)).pack(
             side="bottom", fill="x")
 
-        cuerpo = ttk.PanedWindow(self, orient="horizontal")
+        cuerpo = self.cuerpo = ttk.PanedWindow(self, orient="horizontal")
         cuerpo.pack(fill="both", expand=True, padx=4, pady=4)
-        izq = PanelDesplazable(cuerpo, ancho=330)
+        izq = self.panel_izq = PanelDesplazable(cuerpo, ancho=320)
         cuerpo.add(izq, weight=0)
         self.nb = ttk.Notebook(cuerpo)
         cuerpo.add(self.nb, weight=1)
+        self.nb.bind("<Configure>", self._ajustar_pestanas, add="+")
 
         self._panel_control(izq.interior)
         self._tab_relaciones()
@@ -320,13 +448,13 @@ class Aplicacion(tk.Tk):
         t.columnconfigure(0, weight=1)
         t.rowconfigure(1, weight=1)
         ttk.Label(t, text="Tabla de relaciones de transmisión (doble clic o seleccione una fila para editar)",
-                  foreground=AZUL, font=(FUENTE_UI, 10, "bold")).grid(row=0, column=0, sticky="w")
+                  style="Seccion.TLabel").grid(row=0, column=0, sticky="w")
         cols = ("marcha", "pares", "relacion", "phi", "tipo")
         self.tv_rel = ttk.Treeview(t, columns=cols, show="headings", height=10, selectmode="browse")
         for c, et, w in zip(cols, ("Marcha", "Pares de engranajes (conductor:conducido)", "Relación i",
-                                   "Escalonamiento φ", "Obtenida de"), (80, 300, 100, 120, 160)):
+                                   "Escalonamiento φ", "Obtenida de"), (70, 220, 90, 110, 130)):
             self.tv_rel.heading(c, text=et)
-            self.tv_rel.column(c, width=w, anchor="center")
+            self.tv_rel.column(c, width=w, minwidth=50, anchor="center", stretch=True)
         self.tv_rel.grid(row=1, column=0, sticky="nsew")
         self.tv_rel.bind("<<TreeviewSelect>>", self._sel_relacion)
 
@@ -335,8 +463,9 @@ class Aplicacion(tk.Tk):
         self.v_g_nombre, self.v_g_pares, self.v_g_rel = tk.StringVar(), tk.StringVar(), tk.StringVar()
         ttk.Label(ed, text="Nombre").grid(row=0, column=0)
         ttk.Entry(ed, textvariable=self.v_g_nombre, width=8).grid(row=0, column=1, padx=4)
-        ttk.Label(ed, text="Dientes (p. ej. 11:39 o 17:29, 13:31)").grid(row=0, column=2)
-        ttk.Entry(ed, textvariable=self.v_g_pares, width=24).grid(row=0, column=3, padx=4)
+        ttk.Label(ed, text="Dientes").grid(row=0, column=2)
+        ttk.Entry(ed, textvariable=self.v_g_pares, width=18).grid(row=0, column=3, padx=4, sticky="ew")
+        ed.columnconfigure(3, weight=1)
         ttk.Label(ed, text="Relación").grid(row=0, column=4)
         ttk.Entry(ed, textvariable=self.v_g_rel, width=10, justify="right").grid(row=0, column=5, padx=4)
         bt = ttk.Frame(ed)
@@ -344,26 +473,29 @@ class Aplicacion(tk.Tk):
         ttk.Button(bt, text="Aplicar", style="Accion.TButton", command=self._aplicar_marcha).pack(side="left", padx=2)
         ttk.Button(bt, text="Añadir marcha", command=self._anadir_marcha).pack(side="left", padx=2)
         ttk.Button(bt, text="Eliminar marcha", command=self._eliminar_marcha).pack(side="left", padx=2)
-        ttk.Label(ed, text="Si se ingresan dientes, la relación se calcula como Π(z_conducido / z_conductor); "
-                           "deje los dientes vacíos para ingresar la relación del fabricante.",
-                  style="Info.TLabel", wraplength=900).grid(row=1, column=0, columnspan=6, sticky="w", pady=(4, 0))
+        info = ttk.Label(ed, text="Dientes como conductor:conducido, p. ej. 11:39 o 17:29, 13:31. "
+                                  "Si se ingresan dientes, la relación se calcula como Π(z_conducido / z_conductor); "
+                                  "deje los dientes vacíos para ingresar la relación del fabricante.",
+                         style="Info.TLabel", wraplength=900)
+        info.grid(row=1, column=0, columnspan=6, sticky="w", pady=(4, 0))
+        self._ajustable(info, t)
 
         sel = ttk.LabelFrame(t, text="Selector de marchas (para resultados y gráficas)", padding=6)
         sel.grid(row=3, column=0, sticky="ew")
         self.fr_sel = ttk.Frame(sel)
         self.fr_sel.pack(side="left")
-        ttk.Button(sel, text="Todas", command=lambda: self._marcar(True)).pack(side="left", padx=(12, 2))
-        ttk.Button(sel, text="Ninguna", command=lambda: self._marcar(False)).pack(side="left")
-        ttk.Label(sel, text="   Marcha para detalle:").pack(side="left")
+        ttk.Button(sel, text="Todas", width=6, command=lambda: self._marcar(True)).pack(side="left", padx=(8, 2))
+        ttk.Button(sel, text="Ninguna", width=7, command=lambda: self._marcar(False)).pack(side="left")
+        ttk.Label(sel, text="  Detalle:").pack(side="left")
         self.cb_marcha = ttk.Combobox(sel, state="readonly", width=6)
         self.cb_marcha.pack(side="left", padx=4)
         self.cb_marcha.bind("<<ComboboxSelected>>", lambda e: self._detalle())
 
     # ------------------------------------------------------- Hoja de cálculo
     def _tab_hoja(self):
-        cont = ttk.Frame(self.nb)
+        cont = self.tab_hoja = ttk.Frame(self.nb)
         self.nb.add(cont, text="  Hoja de cálculo  ")
-        panel = PanelDesplazable(cont, ancho=900)
+        panel = PanelDesplazable(cont, ancho=400, horizontal=True)
         panel.pack(fill="both", expand=True)
         f = panel.interior
         self.v_h_rpm, self.v_h_par, self.v_h_desig = tk.StringVar(), tk.StringVar(), tk.StringVar()
@@ -551,6 +683,7 @@ class Aplicacion(tk.Tk):
             ["R dinámico [mm]", f"{r['r_dinamico']:.3f}",
              "radio manual" if n.get("radio_manual") else f"{fd:g} · R nominal  (se usa en Vv)"]],
             [H_VERDE, H_AMARILLO, H_VERDE])
+        self._recolorear(self.tab_hoja)
 
     def _aplicar_dientes_hoja(self):
         try:
@@ -608,6 +741,7 @@ class Aplicacion(tk.Tk):
                      text="Neumático sesgado: la designación no indica la relación de aspecto; "
                           "ingrese el radio manualmente para usarlo en los cálculos.").grid(
                 row=len(filas) + 1, column=0, columnspan=3, sticky="w")
+        self._recolorear(self.fr_h_desig)
         return d
 
     def _aplicar_designacion(self):
@@ -627,11 +761,12 @@ class Aplicacion(tk.Tk):
         self.estado.set(f"Neumático {self.v_h_desig.get().strip()} aplicado a la caja.")
 
     def _tab_resultados(self):
-        t = ttk.Frame(self.nb, padding=8)
+        t = self.tab_res = ttk.Frame(self.nb, padding=8)
         self.nb.add(t, text="  Resultados  ")
         t.columnconfigure(0, weight=1)
         t.rowconfigure(1, weight=1)
-        self.lbl_resumen = ttk.Label(t, foreground=AZUL, font=(FUENTE_UI, 9, "bold"))
+        self.lbl_resumen = ttk.Label(t, style="Resumen.TLabel")
+        self._ajustable(self.lbl_resumen, t)
         self.lbl_resumen.grid(row=0, column=0, sticky="w")
         cols = [str(k) for k in range(len(exportar.ENCABEZADO))]
         fr = ttk.Frame(t)
@@ -652,10 +787,12 @@ class Aplicacion(tk.Tk):
         sx.grid(row=1, column=0, sticky="ew")
         self.tv_res.configure(xscrollcommand=sx.set)
         self.tv_res.tag_configure("rev", foreground="#777777")
-        ttk.Label(t, text="Valores al régimen de referencia. «teo» = teórico sin pérdidas; "
-                          "«real» = considera la eficiencia mecánica. v máx = velocidad máxima teórica "
-                          "al régimen máximo (Ec. 11). La caída de rpm se calcula cambiando al régimen de cambio.",
-                  style="Info.TLabel", wraplength=1000).grid(row=2, column=0, sticky="w", pady=4)
+        info = ttk.Label(t, text="Valores al régimen de referencia. «teo» = teórico sin pérdidas; "
+                                 "«real» = considera la eficiencia mecánica. v máx = velocidad máxima teórica "
+                                 "al régimen máximo (Ec. 11). La caída de rpm se calcula cambiando al régimen de cambio.",
+                         style="Info.TLabel", wraplength=1000)
+        info.grid(row=2, column=0, sticky="w", pady=4)
+        self._ajustable(info, t)
         lf = ttk.LabelFrame(t, text="Detalle de la marcha seleccionada", padding=6)
         lf.grid(row=3, column=0, sticky="nsew")
         self.txt_det = tk.Text(lf, height=12, font=(FUENTE_MONO, 9), relief="flat", background="white")
@@ -667,9 +804,9 @@ class Aplicacion(tk.Tk):
         bar = ttk.Frame(t)
         bar.pack(fill="x")
         ttk.Label(bar, text="Gráfica:").pack(side="left")
-        self.cb_graf = ttk.Combobox(bar, state="readonly", values=graficas.GRAFICAS, width=50)
+        self.cb_graf = ttk.Combobox(bar, state="readonly", values=graficas.GRAFICAS, width=30)
         self.cb_graf.current(0)
-        self.cb_graf.pack(side="left", padx=4)
+        self.cb_graf.pack(side="left", padx=4, fill="x", expand=True)
         self.cb_graf.bind("<<ComboboxSelected>>", lambda e: self.dibujar_grafica())
         ttk.Button(bar, text="◀", width=3, command=lambda: self._mover_graf(-1)).pack(side="left")
         ttk.Button(bar, text="▶", width=3, command=lambda: self._mover_graf(1)).pack(side="left")
@@ -682,47 +819,56 @@ class Aplicacion(tk.Tk):
         if self.pg is None:
             self.pg = PanelGrafica(self.fr_grafica)
             self.pg.pack(fill="both", expand=True)
+            self._recolorear(self.pg)
+            self.pg.recolorear_iconos()
         return self.pg
 
     def _al_cambiar_pestana(self, _evento=None):
+        self._refrescar_visible()
         if self.nb.select() == str(self.tab_graf):
             self.dibujar_grafica()
 
     def _tab_comparacion(self):
         t = self.tab_comp = ttk.Frame(self.nb, padding=6)
         self.nb.add(t, text="  Comparación  ")
-        t.columnconfigure(1, weight=1)
-        t.rowconfigure(0, weight=1)
-        izq = ttk.Frame(t)
-        izq.grid(row=0, column=0, sticky="ns", padx=(0, 6))
+        barra = ttk.Frame(t)
+        barra.pack(fill="x", pady=(0, 4))
+        self.btn_cond = ttk.Button(barra, text="◀ Ocultar condiciones", command=self.alternar_condiciones)
+        self.btn_cond.pack(side="left")
+        ttk.Button(barra, text="Comparar", style="Accion.TButton", command=self.comparar).pack(side="left", padx=6)
+        self.cb_comp = ttk.Combobox(barra, state="readonly", values=graficas.GRAFICAS_COMPARACION, width=30)
+        self.cb_comp.current(5)
+        self.cb_comp.pack(side="left", fill="x", expand=True)
+        self.cb_comp.bind("<<ComboboxSelected>>", lambda e: self._dibujar_comp())
+        self.paned_comp = ttk.PanedWindow(t, orient="horizontal")
+        self.paned_comp.pack(fill="both", expand=True)
+        self.panel_cond = PanelDesplazable(self.paned_comp, ancho=300)
+        self.paned_comp.add(self.panel_cond, weight=0)
+        self._cond_visible = True
+        izq = self.panel_cond.interior
         lf = ttk.LabelFrame(izq, text="Condiciones de comparación", padding=6)
         lf.pack(fill="x")
         self.modo_comp = tk.StringVar(value="comunes")
-        ttk.Radiobutton(lf, text="Condiciones equivalentes (comunes)", value="comunes",
+        ttk.Radiobutton(lf, text="Condiciones comunes (equivalentes)", value="comunes",
                         variable=self.modo_comp).grid(row=0, column=0, columnspan=2, sticky="w")
-        ttk.Radiobutton(lf, text="Condiciones propias de cada vehículo", value="propias",
+        ttk.Radiobutton(lf, text="Condiciones de cada vehículo", value="propias",
                         variable=self.modo_comp).grid(row=1, column=0, columnspan=2, sticky="w")
         self.v_com, self.e_com = {}, {}
         for k, (clave, et, val) in enumerate(CAMPOS_COMUNES):
             self.v_com[clave] = tk.StringVar(value=str(val))
             ttk.Label(lf, text=et).grid(row=k + 2, column=0, sticky="w")
-            self.e_com[clave] = ttk.Entry(lf, textvariable=self.v_com[clave], width=9, justify="right")
+            self.e_com[clave] = ttk.Entry(lf, textvariable=self.v_com[clave], width=8, justify="right")
             self.e_com[clave].grid(row=k + 2, column=1, padx=(4, 0), pady=1)
-        ttk.Button(lf, text="Tomar valores de la caja actual", command=self._comunes_desde_caja).grid(
+        ttk.Button(lf, text="Tomar de la caja actual", command=self._comunes_desde_caja).grid(
             row=20, column=0, columnspan=2, sticky="ew", pady=(6, 1))
         ttk.Button(lf, text="Comparar", style="Accion.TButton", command=self.comparar).grid(
             row=21, column=0, columnspan=2, sticky="ew")
         ttk.Label(lf, text="En condiciones comunes solo cambian las relaciones de la caja; "
-                           "el torque se toma constante.", style="Info.TLabel", wraplength=230).grid(
+                           "el torque se toma constante.", style="Info.TLabel", wraplength=250).grid(
             row=22, column=0, columnspan=2, sticky="w", pady=(4, 0))
-        ttk.Label(izq, text="Gráfica de comparación:").pack(anchor="w", pady=(10, 0))
-        self.cb_comp = ttk.Combobox(izq, state="readonly", values=graficas.GRAFICAS_COMPARACION, width=34)
-        self.cb_comp.current(5)
-        self.cb_comp.pack(fill="x")
-        self.cb_comp.bind("<<ComboboxSelected>>", lambda e: self._dibujar_comp())
 
-        der = ttk.PanedWindow(t, orient="vertical")
-        der.grid(row=0, column=1, sticky="nsew")
+        der = self.der_comp = ttk.PanedWindow(self.paned_comp, orient="vertical")
+        self.paned_comp.add(der, weight=1)
         # La gráfica comparativa se crea solo cuando el usuario la solicita.
         # Así se evita reservar una segunda figura Matplotlib durante el arranque.
         self.fr_graf_comp = ttk.Frame(der)
@@ -730,10 +876,12 @@ class Aplicacion(tk.Tk):
         self.pg_comp = None
         fr = ttk.Frame(der)
         der.add(fr, weight=2)
-        self.txt_comp = tk.Text(fr, font=(FUENTE_MONO, 9), wrap="none", background="white")
+        self.txt_comp = tk.Text(fr, font=(FUENTE_MONO, 9), wrap="none", background="white", height=8)
         sy = ttk.Scrollbar(fr, command=self.txt_comp.yview)
-        self.txt_comp.configure(yscrollcommand=sy.set)
+        sx = ttk.Scrollbar(fr, orient="horizontal", command=self.txt_comp.xview)
+        self.txt_comp.configure(yscrollcommand=sy.set, xscrollcommand=sx.set)
         sy.pack(side="right", fill="y")
+        sx.pack(side="bottom", fill="x")
         self.txt_comp.pack(fill="both", expand=True)
 
     def _tab_validacion(self):
@@ -743,19 +891,24 @@ class Aplicacion(tk.Tk):
         t.rowconfigure(2, weight=1)
         bar = ttk.Frame(t)
         bar.grid(row=0, column=0, sticky="ew")
-        ttk.Label(bar, text="Marchas (p. ej. 1,3,5; vacío = 1.ª, intermedia y última):").pack(
-            side="left")
+        fila1 = ttk.Frame(bar)
+        fila1.pack(fill="x")
+        ttk.Label(fila1, text="Marchas (p. ej. 1,3,5; vacío = 1.ª, intermedia y última):").pack(side="left")
         self.v_val_marchas = tk.StringVar()
-        ttk.Entry(bar, textvariable=self.v_val_marchas, width=12).pack(side="left", padx=4)
-        ttk.Button(bar, text="Validar caja actual", command=lambda: self.validar(False)).pack(side="left", padx=2)
-        ttk.Button(bar, text="Validar las tres cajas", style="Accion.TButton",
+        ttk.Entry(fila1, textvariable=self.v_val_marchas, width=12).pack(side="left", padx=4)
+        fila2 = ttk.Frame(bar)
+        fila2.pack(fill="x", pady=(4, 0))
+        ttk.Button(fila2, text="Validar caja actual", command=lambda: self.validar(False)).pack(side="left", padx=2)
+        ttk.Button(fila2, text="Validar las tres cajas", style="Accion.TButton",
                    command=lambda: self.validar(True)).pack(side="left", padx=2)
-        ttk.Button(bar, text="Validar con MATLAB/Octave", command=self.validar_matlab).pack(side="left", padx=2)
-        ttk.Label(t, text="Compara un cálculo analítico independiente (fórmulas manuales con el factor 0.377) "
+        ttk.Button(fila2, text="Validar con MATLAB/Octave", command=self.validar_matlab).pack(side="left", padx=2)
+        info = ttk.Label(t, text="Compara un cálculo analítico independiente (fórmulas manuales con el factor 0.377) "
                           "con el resultado del software, al régimen de referencia. Criterio de aceptación: "
                           f"error ≤ {validacion.LIMITE_ERROR:.0f} %. Los datos se toman de la caja tal como "
                           "está en la interfaz (pulse «Calcular» antes).",
-                  style="Info.TLabel", wraplength=1000).grid(row=1, column=0, sticky="w", pady=4)
+                  style="Info.TLabel", wraplength=1000)
+        info.grid(row=1, column=0, sticky="w", pady=4)
+        self._ajustable(info, t)
         cols = ("caja", "marcha", "magnitud", "analitico", "software", "error", "cumple")
         self.tv_val = ttk.Treeview(t, columns=cols, show="headings")
         for c, et, w in zip(cols, ("Caja", "Marcha", "Magnitud", "Analítico", "Software", "Error [%]", "≤ 1 %"),
@@ -794,90 +947,75 @@ class Aplicacion(tk.Tk):
             pass
 
     def _tab_busqueda_online(self):
-        t = ttk.Frame(self.nb, padding=18)
+        t = ttk.Frame(self.nb, padding=14)
         self.nb.add(t, text="  Buscar vehículo online  ")
         t.columnconfigure(0, weight=1)
         t.rowconfigure(2, weight=1)
 
-        hero = tk.Frame(t, bg=AZUL, padx=22, pady=18)
-        hero.grid(row=0, column=0, sticky="ew", pady=(0, 14))
+        hero = tk.Frame(t, bg=AZUL, padx=20, pady=14)
+        hero.grid(row=0, column=0, sticky="ew", pady=(0, 12))
         tk.Label(hero, text="GEARLAB  /  VEHICLE DATA FINDER", bg=AZUL, fg="#55e2d0",
                  font=(FUENTE_UI, 9, "bold")).pack(anchor="w")
-        tk.Label(hero, text="Busca y extrae relaciones de transmisión", bg=AZUL, fg="white",
-                 font=(FUENTE_UI, 20, "bold")).pack(anchor="w", pady=(5, 3))
-        tk.Label(hero, text="Consulta fuentes públicas internacionales y detecta relaciones de cada marcha, reversa y grupo final.",
-                 bg=AZUL, fg="#c5d2e2", font=(FUENTE_UI, 10), wraplength=950,
-                 justify="left").pack(anchor="w")
+        tk.Label(hero, text="Buscar manuales técnicos del vehículo", bg=AZUL, fg="white",
+                 font=(FUENTE_UI, 18, "bold"), justify="left").pack(anchor="w", pady=(4, 2))
+        sub = tk.Label(hero, text="Escribe la marca, el modelo y el año: se abre en el navegador una búsqueda de "
+                                  "manuales de taller y fichas técnicas con las relaciones de la caja y del grupo final.",
+                       bg=AZUL, fg="#c5d2e2", font=(FUENTE_UI, 10), wraplength=900, justify="left")
+        sub.pack(anchor="w", fill="x")
+        hero.bind("<Configure>", lambda e: sub.configure(wraplength=max(240, e.width - 50)), add="+")
 
-        panel = ttk.LabelFrame(t, text="  IDENTIFICA EL VEHÍCULO  ", padding=14)
+        panel = ttk.LabelFrame(t, text="  IDENTIFICA EL VEHÍCULO  ", padding=12)
         panel.grid(row=1, column=0, sticky="ew", pady=(0, 12))
         for col in range(3):
-            panel.columnconfigure(col, weight=1)
+            panel.columnconfigure(col, weight=1, uniform="busqueda")
         self.busqueda_marca = tk.StringVar()
         self.busqueda_modelo = tk.StringVar()
         self.busqueda_anio = tk.StringVar()
-        for col, (label, var, ejemplo) in enumerate((
-            ("Marca", self.busqueda_marca, "Toyota"),
-            ("Modelo", self.busqueda_modelo, "Corolla"),
-            ("Año (opcional)", self.busqueda_anio, "2018"),
+        for col, (label, var) in enumerate((
+            ("Marca", self.busqueda_marca),
+            ("Modelo", self.busqueda_modelo),
+            ("Año (opcional)", self.busqueda_anio),
         )):
             ttk.Label(panel, text=label.upper()).grid(row=0, column=col, sticky="w", padx=6)
-            ent = ttk.Entry(panel, textvariable=var, font=(FUENTE_UI, 11))
-            ent.grid(row=1, column=col, sticky="ew", padx=6, pady=(4, 8), ipady=5)
-            ent.insert(0, "")
-            ent.bind("<Return>", lambda _e: self._buscar_vehiculo_online())
+            ent = ttk.Entry(panel, textvariable=var, font=(FUENTE_UI, 11), width=12)
+            ent.grid(row=1, column=col, sticky="ew", padx=6, pady=(4, 8), ipady=4)
+            ent.bind("<Return>", lambda _e: self._buscar_vehiculo_online("manual"))
         acciones = ttk.Frame(panel)
         acciones.grid(row=2, column=0, columnspan=3, sticky="ew", padx=6)
-        self.btn_buscar_online = ttk.Button(
-            acciones, text="Buscar y extraer relaciones", style="Accion.TButton",
-            command=self._buscar_vehiculo_online)
-        self.btn_buscar_online.pack(side="left", padx=(0, 8))
-        ttk.Button(acciones, text="Buscar manuales técnicos",
-                   command=lambda: self._buscar_vehiculo_online("manual")).pack(side="left")
-        self.lbl_busqueda_estado = ttk.Label(panel, text="Listo para consultar fuentes internacionales.",
-                                             style="Info.TLabel")
+        acciones.columnconfigure(0, weight=1, uniform="acciones")
+        acciones.columnconfigure(1, weight=1, uniform="acciones")
+        ttk.Button(acciones, text="Buscar manuales técnicos", style="Accion.TButton",
+                   command=lambda: self._buscar_vehiculo_online("manual")).grid(
+            row=0, column=0, sticky="ew", padx=(0, 4))
+        # La extracción automática todavía no es fiable: queda deshabilitada hasta una próxima versión.
+        self.btn_buscar_online = ttk.Button(acciones, text="Extraer relaciones (próximamente)",
+                                            command=self._buscar_vehiculo_online, state="disabled")
+        self.btn_buscar_online.grid(row=0, column=1, sticky="ew", padx=(4, 0))
+        self.lbl_busqueda_estado = ttk.Label(
+            panel, text="Pulse «Buscar manuales técnicos» o Enter: los resultados se abren en su navegador.",
+            style="Info.TLabel", wraplength=900)
         self.lbl_busqueda_estado.grid(row=3, column=0, columnspan=3, sticky="w", padx=6, pady=(9, 0))
+        self._ajustable(self.lbl_busqueda_estado, panel)
 
-        resultados = ttk.LabelFrame(t, text="  RESULTADOS ENCONTRADOS  ", padding=10)
+        resultados = ttk.LabelFrame(t, text="  RESULTADOS ENCONTRADOS  ", padding=12)
         resultados.grid(row=2, column=0, sticky="nsew", pady=(0, 10))
         resultados.columnconfigure(0, weight=1)
         resultados.rowconfigure(0, weight=1)
-        cols = ("fuente", "tipo", "marchas", "reversa", "diferencial", "url")
-        self.tv_online = ttk.Treeview(resultados, columns=cols, show="headings", height=9,
-                                      selectmode="browse")
-        for col, titulo, ancho in (
-            ("fuente", "Fuente / documento", 240),
-            ("tipo", "Tipo de fuente", 170),
-            ("marchas", "Relaciones detectadas", 190),
-            ("reversa", "Reversa", 75),
-            ("diferencial", "Diferencial", 90),
-            ("url", "Enlace", 260),
-        ):
-            self.tv_online.heading(col, text=titulo)
-            self.tv_online.column(col, width=ancho, anchor="w" if col in ("fuente", "url") else "center")
-        self.tv_online.grid(row=0, column=0, sticky="nsew")
-        barra = ttk.Scrollbar(resultados, orient="vertical", command=self.tv_online.yview)
-        barra.grid(row=0, column=1, sticky="ns")
-        self.tv_online.configure(yscrollcommand=barra.set)
-        self.tv_online.bind("<<TreeviewSelect>>", self._mostrar_detalle_online)
-        self.tv_online.bind("<Double-1>", lambda _e: self._abrir_fuente_online())
-
-        self.txt_detalle_online = tk.Text(resultados, height=4, wrap="word", font=(FUENTE_UI, 9),
-                                          bg="#f7f9fc", relief="flat")
-        self.txt_detalle_online.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
-        botones = ttk.Frame(t)
-        botones.grid(row=3, column=0, sticky="ew")
-        ttk.Button(botones, text="Abrir fuente original", command=self._abrir_fuente_online).pack(side="left")
-        ttk.Button(botones, text="Aplicar datos a la caja seleccionada…",
-                   style="Accion.TButton", command=self._aplicar_resultado_online).pack(side="left", padx=8)
-
-        aviso = tk.Frame(t, bg="#fff7e6", padx=12, pady=9)
-        aviso.grid(row=4, column=0, sticky="ew", pady=(10, 0))
-        tk.Label(aviso, text="CONTROL DE CALIDAD", bg="#fff7e6", fg="#8a5710",
-                 font=(FUENTE_UI, 9, "bold")).pack(anchor="w")
-        tk.Label(aviso, text="La búsqueda propone fuentes y extrae cifras etiquetadas. La categoría de fuente no certifica que los valores correspondan a tu motor, mercado o código de caja. Comprueba la ficha técnica original antes de importar. Nada se modifica hasta que confirmes.",
-                 bg="#fff7e6", fg="#765a32", font=(FUENTE_UI, 9), wraplength=1000,
-                 justify="left").pack(anchor="w", pady=(3, 0))
+        proximo = ttk.Frame(resultados)
+        proximo.grid(row=0, column=0)
+        ttk.Label(proximo, text="Próximamente", style="Proximo.TLabel").pack()
+        nota = ttk.Label(proximo, style="Info.TLabel", justify="center", wraplength=520,
+                         text="Aquí se listarán las fuentes encontradas y las relaciones detectadas "
+                              "(marchas, reversa y diferencial) para revisarlas e importarlas a la caja.")
+        nota.pack(pady=(6, 0))
+        botones = ttk.Frame(resultados)
+        botones.grid(row=1, column=0, sticky="ew", pady=(10, 0))
+        botones.columnconfigure(0, weight=1, uniform="res")
+        botones.columnconfigure(1, weight=1, uniform="res")
+        ttk.Button(botones, text="Abrir fuente original", state="disabled").grid(
+            row=0, column=0, sticky="ew", padx=(0, 4))
+        ttk.Button(botones, text="Aplicar datos a la caja seleccionada…", state="disabled").grid(
+            row=0, column=1, sticky="ew", padx=(4, 0))
         self._online_resultados = []
 
     def _datos_busqueda(self):
@@ -892,149 +1030,21 @@ class Aplicacion(tk.Tk):
             return None
         return marca, modelo_veh, anio
 
-    def _buscar_vehiculo_online(self, tipo="relaciones"):
+    def _buscar_vehiculo_online(self, tipo="manual"):
+        """Abre en el navegador una búsqueda de manuales técnicos del vehículo.
+
+        La extracción automática de relaciones está deshabilitada («próximamente»).
+        """
+        if tipo != "manual":
+            return
         datos_busqueda = self._datos_busqueda()
         if not datos_busqueda:
             return
         marca, modelo_veh, anio = datos_busqueda
-        if tipo == "manual":
-            consulta = f'"{marca}" "{modelo_veh}" {anio} workshop service manual transmission gear ratios final drive'
-            webbrowser.open("https://www.google.com/search?q=" + quote_plus(consulta))
-            return
-        self.tv_online.delete(*self.tv_online.get_children())
-        self.txt_detalle_online.delete("1.0", "end")
-        self._online_resultados = []
-        self.btn_buscar_online.configure(state="disabled")
-        self.lbl_busqueda_estado.configure(text="Consultando fuentes internacionales…")
-        def tarea():
-            try:
-                resultados = busqueda_online.buscar_relaciones(marca, modelo_veh, anio)
-                error = None
-            except Exception as exc:
-                resultados, error = [], str(exc)
-            self.after(0, lambda: self._mostrar_resultados_online(resultados, error))
-        threading.Thread(target=tarea, daemon=True).start()
-
-    def _mostrar_resultados_online(self, resultados, error):
-        self.btn_buscar_online.configure(state="normal")
-        if error:
-            self.lbl_busqueda_estado.configure(text=f"No se pudo completar la búsqueda: {error}")
-            return
-        if not resultados:
-            consulta = f'"{self.busqueda_marca.get().strip()}" "{self.busqueda_modelo.get().strip()}" {self.busqueda_anio.get().strip()} transmission gearbox ratios workshop manual'
-            enlace = "https://www.google.com/search?q=" + quote_plus(consulta)
-            self._online_resultados = [{
-                "titulo": "Abrir búsqueda ampliada en Google",
-                "url": enlace,
-                "fragmento": "El buscador integrado no devolvió documentos en esta consulta. Este enlace abre una búsqueda web ampliada; no representa una ficha técnica ni datos verificados.",
-                "tipo_fuente": "Enlace de búsqueda — no es documento",
-                "marchas": {}, "reversa": None, "diferencial": None,
-            }]
-            item = self._online_resultados[0]
-            self.tv_online.insert("", "end", iid="0", values=(
-                item["titulo"], item["tipo_fuente"], "Sin cifras", "—", "—", item["url"]))
-            self.lbl_busqueda_estado.configure(text="0 documentos encontrados. Se ofrece un enlace para continuar la búsqueda en la web.")
-            self.txt_detalle_online.insert("end", item["fragmento"] + "\n\nEnlace: " + enlace)
-            return
-        self._online_resultados = resultados
-        for i, item in enumerate(resultados):
-            marchas = ", ".join(f"{n}ª: {v:g}" for n, v in sorted(item["marchas"].items())) or "Sin cifras etiquetadas"
-            self.tv_online.insert("", "end", iid=str(i), values=(
-                item["titulo"][:90], item.get("tipo_fuente", "Fuente secundaria — verificar"), marchas,
-                f'{item["reversa"]:g}' if item["reversa"] is not None else "—",
-                f'{item["diferencial"]:g}' if item["diferencial"] is not None else "—", item["url"]))
-        detectados = sum(bool(x["marchas"] or x["reversa"] is not None or x["diferencial"] is not None)
-                         for x in resultados)
+        consulta = f'"{marca}" "{modelo_veh}" {anio} workshop service manual transmission gear ratios final drive'
+        webbrowser.open("https://www.google.com/search?q=" + quote_plus(consulta))
         self.lbl_busqueda_estado.configure(
-            text=f"{len(resultados)} documentos/propuestas encontrados · {detectados} con cifras etiquetadas. Revisa la fuente original.")
-        if not detectados:
-            self.txt_detalle_online.insert("end", "Se encontraron fuentes, pero sus fragmentos no contienen relaciones claramente etiquetadas. Abre los documentos para revisar las tablas originales.")
-
-    def _resultado_online_seleccionado(self):
-        seleccion = self.tv_online.selection()
-        if not seleccion:
-            messagebox.showinfo("Resultados", "Selecciona primero una fuente.")
-            return None
-        return self._online_resultados[int(seleccion[0])]
-
-    def _mostrar_detalle_online(self, _evento=None):
-        item = self._resultado_online_seleccionado()
-        if not item:
-            return
-        self.txt_detalle_online.delete("1.0", "end")
-        self.txt_detalle_online.insert("end", item["fragmento"] + "\n\nFuente: " + item["url"])
-
-    def _abrir_fuente_online(self):
-        item = self._resultado_online_seleccionado()
-        if item:
-            webbrowser.open(item["url"])
-
-    def _aplicar_resultado_online(self):
-        item = self._resultado_online_seleccionado()
-        if not item:
-            return
-        marchas = item["marchas"]
-        reversa = item["reversa"]
-        diferencial = item["diferencial"]
-        if not marchas and reversa is None and diferencial is None:
-            messagebox.showwarning("Sin relaciones", "Esta fuente no contiene cifras etiquetadas que se puedan aplicar.")
-            return
-        resumen = ", ".join(f"{n}ª={v:g}" for n, v in sorted(marchas.items()))
-        resumen += f" · Reversa={reversa:g}" if reversa is not None else ""
-        resumen += f" · Diferencial={diferencial:g}" if diferencial is not None else ""
-        if not messagebox.askyesno(
-            "Confirmar importación",
-            f"Se aplicarán los datos detectados a «{self.caja['nombre']}»:\n\n{resumen}\n\n"
-            f"Fuente: {item['titulo']}\n\n¿Deseas continuar?"):
-            return
-        caja = self.caja
-        vehiculo = caja.get("vehiculo", {})
-        faltan = [etiqueta for clave, etiqueta in (
-            ("motor", "motorización"), ("mercado", "mercado"), ("codigo_transmision", "código de transmisión"))
-            if not str(vehiculo.get(clave, "")).strip()]
-        if faltan:
-            messagebox.showwarning(
-                "Identificación incompleta",
-                "Antes de importar relaciones, completa estos datos en «Datos y fuente de la caja…»: "
-                + ", ".join(faltan) + ". Así evitamos asignar relaciones de otra versión del vehículo.")
-            return
-        aplicadas = 0
-        for numero, relacion in marchas.items():
-            indice = numero - 1
-            if indice < len(caja["marchas"]):
-                caja["marchas"][indice]["pares"] = []
-                caja["marchas"][indice]["relacion"] = round(relacion, 6)
-                aplicadas += 1
-        if reversa is not None and caja.get("reversa") is not None:
-            caja["reversa"]["pares"] = []
-            caja["reversa"]["relacion"] = round(reversa, 6)
-        if diferencial is not None:
-            caja["diferencial"]["pares"] = []
-            caja["diferencial"]["relacion"] = round(diferencial, 6)
-        vehiculo = caja.setdefault("vehiculo", {})
-        vehiculo.update({"marca": self.busqueda_marca.get().strip(),
-                         "modelo": self.busqueda_modelo.get().strip(),
-                         "anio": self.busqueda_anio.get().strip()})
-        caja["fuente"] = f"{item['titulo']} — {item['url']}"
-        nota = "Importado desde fragmento de búsqueda web; verificar manual original, motor, mercado y código de transmisión."
-        caja.setdefault("supuestos", [])
-        if nota not in caja["supuestos"]:
-            caja["supuestos"].append(nota)
-        # Una propuesta web siempre queda marcada como no verificada.
-        caja["datos_ejemplo"] = True
-        try:
-            datos.guardar(self.datos)
-        except OSError as exc:
-            messagebox.showerror("Guardar datos", f"No se pudo guardar la importación: {exc}")
-            return
-        self.cargar_caja(self.idx)
-        self._llenar_relaciones()
-        self.calcular(silencioso=True)
-        self.dibujar_grafica()
-        self.estado.set(f"Se importaron {aplicadas} relaciones de marcha desde la fuente seleccionada.")
-        messagebox.showinfo("Importación aplicada",
-                            f"Datos guardados en {self.caja['nombre']}.\n"
-                            "Verifica el documento original antes de utilizar los resultados en un informe.")
+            text=f"Búsqueda de manuales de {marca} {modelo_veh} {anio}".rstrip() + " abierta en el navegador.")
 
     def _tab_ecuaciones(self):
         t = ttk.Frame(self.nb, padding=8)
@@ -1053,6 +1063,177 @@ class Aplicacion(tk.Tk):
         txt.insert("end", "\n\nDATOS\nLos datos editados se guardan en: " + str(datos.ruta_usuario()) +
                    "\nCada caja indica su fuente técnica y los supuestos utilizados (botón «Datos y fuente de la caja»).")
         txt.configure(state="disabled")
+
+    # ------------------------------------------------ Adaptación de la ventana
+    ANCHO_PANEL_AUTO = 1100   # por debajo de este ancho el panel izquierdo se pliega solo
+    ANCHO_COND_AUTO = 900     # ídem para las condiciones de la pestaña Comparación
+    NOMBRES_CORTOS = {
+        "Relaciones": "Relaciones", "Hoja de cálculo": "Hoja", "Resultados": "Resultados",
+        "Gráficas": "Gráficas", "Comparación": "Comparar", "Validación": "Validar",
+        "Ecuaciones / Acerca de": "Acerca de", "Buscar vehículo online": "Buscar",
+    }
+
+    @staticmethod
+    def _ajustable(etiqueta, padre, margen=24):
+        """La etiqueta ajusta su ancho de línea al de su contenedor."""
+        padre.bind("<Configure>", lambda e: etiqueta.configure(wraplength=max(160, e.width - margen)), add="+")
+
+    def _mostrar_panel(self, visible):
+        if visible == self._panel_visible:
+            return
+        if visible:
+            self.cuerpo.insert(0, self.panel_izq, weight=0)
+        else:
+            self.cuerpo.forget(self.panel_izq)
+        self._panel_visible = visible
+        self.btn_panel.configure(text="◀ Panel" if visible else "▶ Panel")
+
+    def alternar_panel(self):
+        self._panel_manual = not self._panel_visible
+        self._mostrar_panel(self._panel_manual)
+
+    def _al_redimensionar_ventana(self, e):
+        if e.widget is not self:
+            return
+        estrecha = e.width < self.ANCHO_PANEL_AUTO
+        if estrecha != getattr(self, "_estrecha", None):
+            # Al cambiar de ventana completa a dividida (o al revés) vuelve el modo automático.
+            self._panel_manual = None
+            self._cond_manual = None
+            self._estrecha = estrecha
+        if self._panel_manual is None:
+            self._mostrar_panel(not estrecha)
+        if self._cond_manual is None:
+            libre = e.width - (330 if self._panel_visible else 0)
+            self._mostrar_condiciones(libre >= self.ANCHO_COND_AUTO)
+
+    def _mostrar_condiciones(self, visible):
+        if visible == self._cond_visible:
+            return
+        if visible:
+            self.paned_comp.insert(0, self.panel_cond, weight=0)
+        else:
+            self.paned_comp.forget(self.panel_cond)
+        self._cond_visible = visible
+        self.btn_cond.configure(text="◀ Ocultar condiciones" if visible else "▶ Condiciones")
+
+    def alternar_condiciones(self):
+        self._cond_manual = not self._cond_visible
+        self._mostrar_condiciones(self._cond_manual)
+
+    def _ajustar_pestanas(self, e=None):
+        """Usa nombres cortos y menos relleno en las pestañas cuando el espacio no alcanza."""
+        ancho = self.nb.winfo_width()
+        if ancho <= 1:
+            return
+        if not hasattr(self, "_nombres_tabs"):
+            self._nombres_tabs = [(t, self.nb.tab(t, "text").strip()) for t in self.nb.tabs()]
+        fuente = tkfont.Font(font=(FUENTE_UI, 9, "bold"))
+        opciones = [((14, 9), False), ((9, 8), False), ((9, 8), True), ((5, 7), True)]
+        for relleno, corto in opciones:
+            textos = [self.NOMBRES_CORTOS.get(n, n) if corto else n for _t, n in self._nombres_tabs]
+            total = sum(fuente.measure(x) + 2 * relleno[0] + 6 for x in textos)
+            if total <= ancho:
+                break
+        if getattr(self, "_modo_tabs", None) == (relleno, corto):
+            return
+        self._modo_tabs = (relleno, corto)
+        self._relleno_tab = relleno
+        ttk.Style(self).configure("TNotebook.Tab", padding=relleno)
+        for (t, nombre) in self._nombres_tabs:
+            self.nb.tab(t, text=self.NOMBRES_CORTOS.get(nombre, nombre) if corto else nombre)
+
+    # ------------------------------------------------------------ Tema
+    def aplicar_tema(self, preferencia, guardar=True):
+        """Aplica el tema «claro», «oscuro» o «sistema» a toda la interfaz y a las gráficas."""
+        self.pref_tema = preferencia
+        if guardar:
+            tema.guardar_preferencia(preferencia)
+        self.nombre_tema = tema.resolver(preferencia)
+        self.pal = tema.PALETAS[self.nombre_tema]
+        self._estilos()
+        self.configure(background=self.pal["fondo"])
+        self._recolorear(self)
+        graficas.aplicar_tema(self.nombre_tema == "oscuro")
+        for panel in (self.pg, self.pg_comp):
+            if panel is not None:
+                panel.recolorear_iconos()
+        if self.pg is not None:
+            self.dibujar_grafica()
+        if self.pg_comp is not None:
+            self._dibujar_comp()
+        etiqueta = next(k for k, v in tema.OPCIONES.items() if v == preferencia)
+        if self.cb_tema.get() != etiqueta:
+            self.cb_tema.set(etiqueta)
+        self.estado.set(f"Apariencia: {etiqueta.lower()}"
+                        + (f" (el sistema usa el modo {self.nombre_tema})" if preferencia == "sistema" else "") + ".")
+
+    def _vigilar_tema_sistema(self):
+        """En modo «Sistema» sigue los cambios de claro/oscuro del sistema operativo."""
+        if self.pref_tema == "sistema":
+            if tema.resolver("sistema") != self.nombre_tema:
+                self.aplicar_tema("sistema", guardar=False)
+            self.after(5000, self._vigilar_tema_sistema)
+
+    def _recolorear(self, raiz):
+        """Adapta los widgets Tk clásicos (los ttk usan los estilos) al tema actual.
+
+        Se guardan los colores originales para poder volver al tema claro. Las celdas de
+        color de la hoja de cálculo conservan su color (como en Excel) con texto negro.
+        """
+        oscuro = self.nombre_tema == "oscuro"
+        pal = self.pal
+        if len(self._colores_tk) > 4000:   # olvida los widgets ya destruidos (tablas regeneradas)
+            self._colores_tk = {k: v for k, v in self._colores_tk.items() if v[0].winfo_exists()}
+        pila = [raiz]
+        while pila:
+            w = pila.pop()
+            pila.extend(w.winfo_children())
+            if isinstance(w, ttk.Widget) or not hasattr(w, "cget"):
+                continue
+            clave = str(w)
+            orig = self._colores_tk.get(clave)
+            if orig is None or orig[0] is not w:
+                try:
+                    bg = w.cget("background")
+                except tk.TclError:
+                    continue
+                try:
+                    fg = w.cget("foreground")
+                except tk.TclError:
+                    fg = None
+                orig = self._colores_tk[clave] = (w, bg, fg)
+            _w, bg, fg = orig
+            if bg in (AZUL,):           # cabeceras oscuras: se ven bien en ambos temas
+                continue
+            cambios = {}
+            if not oscuro:
+                cambios["background"] = bg
+                if fg is not None:
+                    cambios["foreground"] = fg
+            elif tema._neutro_claro(bg) or bg == FONDO:
+                cambios["background"] = tema.color_oscuro_para(bg, pal)
+                if fg is not None:
+                    if tema._texto_oscuro(fg):
+                        cambios["foreground"] = pal["texto"]
+                    elif fg.lower() in ("#1a1aff", "#1b7a1b"):
+                        cambios["foreground"] = pal["titulo_seccion"]
+            elif fg is not None:
+                cambios["foreground"] = "#000000"   # celda de color: texto negro legible
+            if isinstance(w, (tk.Text, tk.Entry)):
+                cambios["insertbackground"] = (cambios.get("foreground") or fg or "#000000")
+            if isinstance(w, (tk.Canvas, tk.Frame, tk.Text, tk.Label, tk.Button, tk.Checkbutton,
+                              tk.Entry)) and "background" in cambios:
+                try:
+                    w.configure(highlightbackground=cambios["background"])
+                except tk.TclError:
+                    pass
+            if isinstance(w, tk.Button):
+                cambios["activebackground"] = pal["boton_activo"] if oscuro else "#ececec"
+            try:
+                w.configure(**cambios)
+            except tk.TclError:
+                pass
 
     # ------------------------------------------------------- Formulario
     @property
@@ -1134,7 +1315,8 @@ class Aplicacion(tk.Tk):
         self._cambio_seleccion()
 
     def _cambio_seleccion(self):
-        self._llenar_resultados()
+        self._pendientes.add("resultados")
+        self._refrescar_visible()
         self.dibujar_grafica()
 
     def seleccion(self):
@@ -1254,10 +1436,30 @@ class Aplicacion(tk.Tk):
         return c
 
     # ----------------------------------------------------------- Acciones
+    def _instantanea(self):
+        """Valores actuales del formulario, para no recalcular si nada cambió."""
+        vals = [v.get() for d in (self.v_motor, self.v_neu) for v in d.values()]
+        vals += [self.v_dif_pares.get(), self.v_dif.get(), self.v_eta_c.get(), self.v_eta_d.get(),
+                 self.usar_curva.get(), self.idx]
+        return tuple(vals)
+
     def _auto(self, _e=None):
-        if self.auto.get():
-            self.calcular(silencioso=True)
-            self.dibujar_grafica()
+        if not self.auto.get():
+            return
+        if _e is not None and getattr(_e, "type", None) == tk.EventType.FocusOut \
+                and self._instantanea() == self._ultimo_formulario:
+            return  # se salió de un campo sin modificarlo
+        self.calcular(silencioso=True)
+        self.dibujar_grafica()
+
+    def _refrescar_visible(self):
+        actual = self.nb.select()
+        if "resultados" in self._pendientes and actual == str(self.tab_res):
+            self._pendientes.discard("resultados")
+            self._llenar_resultados()
+        if "hoja" in self._pendientes and actual == str(self.tab_hoja):
+            self._pendientes.discard("hoja")
+            self.actualizar_hoja()
 
     def calcular(self, silencioso=False):
         errores = self._leer_formulario()
@@ -1278,9 +1480,11 @@ class Aplicacion(tk.Tk):
         d = diametro_neumatico_mm(self.caja["neumatico"]["ancho"], self.caja["neumatico"]["perfil"],
                                   self.caja["neumatico"]["rin"])
         self.lbl_neu.configure(text=f"Diámetro exterior {d:.1f} mm · radio efectivo r_d = {p.radio * 1000:.1f} mm")
+        self._ultimo_formulario = self._instantanea()
         self._llenar_relaciones()
-        self._llenar_resultados()
-        self.actualizar_hoja()
+        # Las vistas que no se están mirando se actualizan al abrir su pestaña (más rápido al editar).
+        self._pendientes |= {"resultados", "hoja"}
+        self._refrescar_visible()
         msg = f"Cálculo realizado — {p.nombre}."
         if adv:
             msg += "  Advertencia: " + " ".join(adv)
@@ -1353,7 +1557,8 @@ class Aplicacion(tk.Tk):
         if not sel:
             panel.mensaje("Seleccione al menos una marcha en la pestaña «Relaciones».")
             return
-        graficas.dibujar(panel.fig, self.cb_graf.current(), self.res, sel)
+        panel.redibujar = self.dibujar_grafica
+        graficas.dibujar(panel.fig, self.cb_graf.current(), self.res, sel, escala=panel.escala())
         panel.canvas.draw_idle()
 
     def _mover_graf(self, d):
@@ -1363,8 +1568,12 @@ class Aplicacion(tk.Tk):
     def _guardar_png(self):
         ruta = filedialog.asksaveasfilename(defaultextension=".png", filetypes=[("PNG", "*.png"), ("PDF", "*.pdf")],
                                             initialfile=f"caja{self.idx + 1}_grafica{self.cb_graf.current() + 1}.png")
-        if ruta:
-            self.pg.fig.savefig(ruta, dpi=200)
+        if ruta and self.res:
+            from matplotlib.figure import Figure
+            with graficas.tema_claro():
+                fig = Figure(figsize=(9, 5.5), dpi=100)
+                graficas.dibujar(fig, self.cb_graf.current(), self.res, self.seleccion() or None)
+                fig.savefig(ruta, dpi=200)
             self.estado.set(f"Gráfica guardada en {ruta}")
 
     def _cambiar_caja(self, _e=None):
@@ -1487,7 +1696,14 @@ class Aplicacion(tk.Tk):
         if self.pg_comp is None:
             self.pg_comp = PanelGrafica(self.fr_graf_comp, figsize=(9, 5))
             self.pg_comp.pack(fill="both", expand=True)
-        graficas.dibujar_comparacion(self.pg_comp.fig, self.cb_comp.current(), self.res_comp, self.titulo_comp)
+            self.pg_comp.redibujar = self._dibujar_comp
+            # La gráfica ocupa dos tercios de la altura y el informe el resto.
+            self.der_comp.update_idletasks()
+            self.der_comp.sashpos(0, int(self.der_comp.winfo_height() * 0.66))
+            self._recolorear(self.pg_comp)
+            self.pg_comp.recolorear_iconos()
+        graficas.dibujar_comparacion(self.pg_comp.fig, self.cb_comp.current(), self.res_comp, self.titulo_comp,
+                                     escala=self.pg_comp.escala())
         self.pg_comp.canvas.draw_idle()
 
     # ---------------------------------------------------------- Validación
@@ -1638,9 +1854,10 @@ class Aplicacion(tk.Tk):
         d.title(titulo)
         d.transient(self)
         d.grab_set()
-        d.configure(background=FONDO)
+        d.configure(background=self.pal["fondo"])
         f = ttk.Frame(d, padding=10)
         f.pack(fill="both", expand=True)
+        d.after_idle(lambda: d.winfo_exists() and self._recolorear(d))
         return d, f
 
     def dialogo_curva(self):

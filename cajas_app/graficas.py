@@ -1,6 +1,9 @@
 """Generación de las gráficas 1 a 8 con Matplotlib a partir de los resultados calculados."""
 from __future__ import annotations
 
+import warnings
+from contextlib import contextmanager
+
 import numpy as np
 
 from .modelo import Resultados, curvas, diagrama_sierra, velocidad_kmh
@@ -12,6 +15,64 @@ COLORES_CAJAS = ["#257de0", "#f47230", "#00b894"]
 TEXTO = "#191919"
 TEXTO_2 = "#666666"
 REJILLA = "#e3e3e3"
+FONDO_FIG = "#ffffff"
+EJE = "#b5b5b5"
+
+# Mismos ocho tonos, ajustados para fondo claro u oscuro (orden fijo).
+_TEMAS = {
+    False: dict(COLORES=["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
+                COLOR_REVERSA="#7a7a7a", TEXTO="#191919", TEXTO_2="#666666", REJILLA="#e3e3e3",
+                FONDO_FIG="#ffffff", EJE="#b5b5b5"),
+    True: dict(COLORES=["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"],
+               COLOR_REVERSA="#9c9c9c", TEXTO="#efefef", TEXTO_2="#a9b4c2", REJILLA="#2c3642",
+               FONDO_FIG="#1d2530", EJE="#55606e"),
+}
+_oscuro = False
+
+
+def aplicar_tema(oscuro: bool):
+    """Cambia los colores de todas las gráficas siguientes (fondo, textos, rejilla y series)."""
+    global _oscuro
+    _oscuro = bool(oscuro)
+    g = globals()
+    for clave, valor in _TEMAS[_oscuro].items():
+        g[clave] = list(valor) if isinstance(valor, list) else valor
+    g["COLORES_CAJAS"] = g["COLORES"][:3]
+
+
+@contextmanager
+def tema_claro():
+    """Las imágenes exportadas (PNG/PDF para el informe) siempre se generan con fondo claro."""
+    previo = _oscuro
+    aplicar_tema(False)
+    try:
+        yield
+    finally:
+        aplicar_tema(previo)
+
+
+def _finalizar(fig, escala=1.0, rect=None):
+    """Fondo, color de leyendas y tamaño de letra según el espacio disponible."""
+    fig.set_facecolor(FONDO_FIG)
+    for ax in fig.axes:
+        ax.set_facecolor(FONDO_FIG)
+        leg = ax.get_legend()
+        if leg:
+            for t in leg.get_texts():
+                t.set_color(TEXTO)
+    for leg in fig.legends:
+        for t in leg.get_texts():
+            t.set_color(TEXTO)
+    if escala != 1.0:
+        from matplotlib.text import Text
+        for t in fig.findobj(Text):
+            t.set_fontsize(max(5.5, t.get_fontsize() * escala))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        try:
+            fig.tight_layout(rect=rect) if rect else fig.tight_layout()
+        except Exception:  # noqa: BLE001 — figura demasiado pequeña: se deja la disposición por defecto
+            pass
 
 GRAFICAS = [
     "1. Relación de transmisión por marcha",
@@ -50,7 +111,8 @@ def _estilo(ax, titulo, xlabel, ylabel, subtitulo=None):
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
     for s in ("left", "bottom"):
-        ax.spines[s].set_color("#b5b5b5")
+        ax.spines[s].set_color(EJE)
+    ax.set_facecolor(FONDO_FIG)
     ax.tick_params(colors=TEXTO_2, labelsize=8)
 
 
@@ -61,7 +123,7 @@ def _sel(res: Resultados, seleccion):
 
 def _barras(ax, etiquetas, valores, colores, fmt="{:.2f}"):
     x = np.arange(len(valores))
-    barras = ax.bar(x, valores, color=colores, width=0.6, edgecolor="white", linewidth=2)
+    barras = ax.bar(x, valores, color=colores, width=0.6, edgecolor=FONDO_FIG, linewidth=2)
     ax.set_xticks(x, etiquetas)
     for b, v in zip(barras, valores):
         ax.annotate(fmt.format(v), (b.get_x() + b.get_width() / 2, b.get_height()),
@@ -183,8 +245,8 @@ def g7_torque_marcha(fig, res, seleccion=None):
     teo = [res.marchas[k].t_rueda_teo for k in idx]
     real = [res.marchas[k].t_rueda_real for k in idx]
     cols = [color(k) for k in idx]
-    ax.bar(x - w / 2, teo, w, color=cols, alpha=0.4, edgecolor="white", linewidth=2, label="Teórico (sin pérdidas)")
-    b = ax.bar(x + w / 2, real, w, color=cols, edgecolor="white", linewidth=2, label="Con pérdidas")
+    ax.bar(x - w / 2, teo, w, color=cols, alpha=0.4, edgecolor=FONDO_FIG, linewidth=2, label="Teórico (sin pérdidas)")
+    b = ax.bar(x + w / 2, real, w, color=cols, edgecolor=FONDO_FIG, linewidth=2, label="Con pérdidas")
     for bb, v in zip(b, real):
         ax.annotate(f"{v:.0f}", (bb.get_x() + bb.get_width() / 2, bb.get_height()), xytext=(0, 3),
                     textcoords="offset points", ha="center", fontsize=8, color=TEXTO)
@@ -199,10 +261,10 @@ def g7_torque_marcha(fig, res, seleccion=None):
 FUNCIONES = [g1_relaciones, g2_velocidad, g3_torque_rpm, g4_torque_velocidad, g5_sierra, g6_vmax, g7_torque_marcha]
 
 
-def dibujar(fig, n: int, res: Resultados, seleccion=None):
+def dibujar(fig, n: int, res: Resultados, seleccion=None, escala=1.0):
     fig.clear()
     FUNCIONES[n](fig, res, seleccion)
-    fig.tight_layout()
+    _finalizar(fig, escala)
 
 
 # ---------------------------------------------------------------------------
@@ -214,7 +276,7 @@ def _barras_agrupadas(ax, lista, valor, fmt="{:.2f}"):
     for j, r in enumerate(lista):
         vals = [valor(m) for m in r.marchas]
         x = np.arange(len(vals)) + (j - (len(lista) - 1) / 2) * w
-        ax.bar(x, vals, w, color=COLORES_CAJAS[j % 3], edgecolor="white", linewidth=1.5,
+        ax.bar(x, vals, w, color=COLORES_CAJAS[j % 3], edgecolor=FONDO_FIG, linewidth=1.5,
                label=f"Caja {j + 1}")
     ax.set_xticks(np.arange(zmax), [f"{k + 1}.ª" for k in range(zmax)])
 
@@ -248,7 +310,7 @@ def c_escalonamiento(ax, lista):
         phis = [m.escalonamiento for m in r.marchas if m.escalonamiento]
         x = np.arange(1, len(phis) + 1)
         ax.plot(x, phis, marker="o", ms=7, lw=2, color=COLORES_CAJAS[j % 3],
-                markeredgecolor="white", markeredgewidth=1.5,
+                markeredgecolor=FONDO_FIG, markeredgewidth=1.5,
                 label=f"Caja {j + 1} (φ medio {r.escalonamiento_medio:.2f})")
     zmax = max(len(r.marchas) for r in lista)
     ax.set_xticks(range(1, zmax), [f"{k}→{k + 1}" for k in range(1, zmax)])
@@ -266,23 +328,30 @@ def c_sierra(ax, lista):
     ax.set_ylim(bottom=0)
 
 
-def dibujar_comparacion(fig, n: int, lista, titulo: str = ""):
+def dibujar_comparacion(fig, n: int, lista, titulo: str = "", escala=1.0):
     fig.clear()
     funcs = [c_relaciones, c_vmax, c_torque_vel, c_escalonamiento, c_sierra]
     if n < len(funcs):
         funcs[n](fig.add_subplot(111), lista)
-    else:
-        for k, f in enumerate([c_relaciones, c_vmax, c_torque_vel, c_escalonamiento]):
-            ax = fig.add_subplot(2, 2, k + 1)
-            f(ax, lista)
-            ax.title.set_fontsize(9)
-            ax.xaxis.label.set_fontsize(8)
-            ax.yaxis.label.set_fontsize(8)
-            if ax.get_legend():
-                for t in ax.get_legend().get_texts():
-                    t.set_fontsize(7)
+        if titulo:
+            fig.suptitle(titulo, fontsize=9, color=TEXTO_2)
+        _finalizar(fig, escala, (0, 0, 1, 0.95) if titulo else None)
+        return
+    # Resumen 2×2: una sola leyenda común arriba para no repetirla en cada gráfica.
+    ejes = []
+    for k, f in enumerate([c_relaciones, c_vmax, c_torque_vel, c_escalonamiento]):
+        ax = fig.add_subplot(2, 2, k + 1)
+        f(ax, lista)
+        ax.title.set_fontsize(9)
+        ax.xaxis.label.set_fontsize(8)
+        ax.yaxis.label.set_fontsize(8)
+        ejes.append(ax)
+    manejadores, etiquetas = ejes[0].get_legend_handles_labels()
+    for ax in ejes:
+        if ax.get_legend():
+            ax.get_legend().remove()
+    fig.legend(manejadores, etiquetas, loc="upper center", ncol=len(etiquetas), frameon=False, fontsize=8,
+               bbox_to_anchor=(0.5, 0.955 if titulo else 1.0))
     if titulo:
-        fig.suptitle(titulo, fontsize=9, color=TEXTO_2)
-        fig.tight_layout(rect=(0, 0, 1, 0.95))
-    else:
-        fig.tight_layout()
+        fig.suptitle(titulo, fontsize=8.5, color=TEXTO_2, y=0.995)
+    _finalizar(fig, escala, (0, 0, 1, 0.90 if titulo else 0.94))

@@ -79,7 +79,16 @@ Además:
   **Guardar datos** y **Restaurar caja**.
 - **Recálculo automático**: al cambiar un dato se actualizan los resultados y las gráficas.
 - **Validación de datos**: los campos incorrectos se marcan en rojo y el programa explica el error.
-- **Buscador internacional de transmisiones**: consulta fuentes públicas por marca, modelo y año, lee páginas HTML accesibles, detecta relaciones etiquetadas de marchas, reversa y diferencial, muestra las fuentes y permite importar los datos tras confirmación.
+- **Búsqueda de manuales técnicos**: con la marca, el modelo y el año abre en el navegador una búsqueda de
+  manuales de taller y fichas técnicas. La extracción automática de relaciones está marcada como
+  **Próximamente**.
+- **Apariencia Claro / Oscuro / Sistema**: el modo *Sistema* sigue el tema del sistema operativo. La
+  elección se recuerda y las gráficas cambian con ella (las exportadas se guardan siempre en claro).
+- **Adaptada a pantalla dividida**: la ventana se puede reducir hasta media pantalla. El panel lateral y
+  las condiciones de comparación se pliegan, las pestañas usan nombres cortos y las gráficas se redibujan
+  con letra proporcional para que no se amontonen.
+- **Más rápida al editar**: no recalcula si sale de un campo sin cambiarlo, y las tablas que no se están
+  viendo se actualizan al abrir su pestaña.
 - Aviso visible cuando una caja tiene **datos de ejemplo** que aún no se han verificado.
 - Ventana para registrar la **fuente técnica** (documento y páginas) y los **supuestos** de cada caja.
 
@@ -140,6 +149,17 @@ con zoom y guardar como imagen.
 
 ## Capturas de pantalla
 
+### Tema oscuro
+Selector **Apariencia** en el encabezado: Claro, Oscuro o Sistema.
+
+![Tema oscuro](docs/capturas/15_tema_oscuro.png)
+
+### Pantalla dividida
+A media pantalla el panel lateral se pliega (botón **▶ Panel**) y las pestañas se acortan.
+Izquierda: comparación en tema claro. Derecha: gráfica en tema oscuro.
+
+![Pantalla dividida](docs/capturas/16_pantalla_dividida.png)
+
 ### Hoja de cálculo (formato del docente)
 Tabla de dientes Z1…Z14 editable, relación, rpm y par por marcha, y cálculo del diferencial.
 
@@ -181,6 +201,18 @@ Se abre en el navegador. Permite cambiar parámetros y ver los valores al pasar 
 | Gráficas interactivas | Comparación en el reporte |
 |---|---|
 | ![Gráficas del reporte](docs/capturas/10_reporte_web_graficas.png) | ![Comparación en el reporte](docs/capturas/11_reporte_web_comparacion.png) |
+
+**En teléfonos y tabletas.** El reporte se adapta a Android, iPhone y iPad (una columna, pestañas
+deslizables, tablas con desplazamiento) y sigue el modo oscuro del dispositivo. Imagen: iPhone a la
+izquierda, iPad en modo oscuro a la derecha.
+
+![Reporte en el móvil](docs/capturas/18_reporte_movil.png)
+
+### Buscar vehículo online
+Abre una búsqueda de manuales técnicos en el navegador. La extracción automática está marcada como
+«Próximamente».
+
+![Buscar manuales técnicos](docs/capturas/17_buscar_manuales.png)
 
 ---
 
@@ -317,6 +349,10 @@ En Windows, con Python 3.10 o superior, ejecuta `build_windows.bat`. En Linux, i
 - [x] Datos reales de la Caja N.º 1 (tarea anterior).
 - [x] Validación analítica, con MATLAB/Octave y con JavaScript.
 - [x] Compilación automatizada para Windows y Linux (la publicación queda condicionada a que pasen las pruebas y los arranques).
+- [x] Tema claro, oscuro o del sistema, y adaptación a pantalla dividida.
+- [x] Reporte interactivo adaptado a teléfonos y tabletas.
+- [ ] Extracción automática de relaciones desde la web (próximamente).
+- [ ] Aplicación nativa para Android/iOS (por ahora se usa el reporte web en el navegador del móvil).
 - [ ] Cargar los datos reales de las cajas N.º 2 (laboratorio) y N.º 3 (manual de servicio).
 - [ ] Probar ambos binarios en equipos Windows y Linux distintos a los de desarrollo.
 - [ ] Informe técnico en PDF y video demostrativo.
