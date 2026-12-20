@@ -960,8 +960,9 @@ class Aplicacion(tk.Tk):
         caja.setdefault("supuestos", [])
         if nota not in caja["supuestos"]:
             caja["supuestos"].append(nota)
-        completo = (len(marchas) >= len(caja["marchas"]) and diferencial is not None
-                    and reversa is not None and aplicadas == len(caja["marchas"]))
+        completo = (all(n in marchas for n in range(1, len(caja["marchas"]) + 1))
+                    and diferencial is not None and reversa is not None
+                    and aplicadas == len(caja["marchas"]))
         if completo:
             caja["datos_ejemplo"] = False
         try:
