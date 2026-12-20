@@ -194,7 +194,6 @@ class Aplicacion(tk.Tk):
         self.lbl_titulo.pack(anchor="w")
         self.lbl_autores = ttk.Label(cab, style="Sub.TLabel")
         self.lbl_autores.pack(anchor="w")
-        ttk.Button(cab, text="Autores…", command=self.dialogo_autores).place(relx=1.0, rely=0.5, anchor="e")
         self._actualizar_cabecera()
 
         self.estado = tk.StringVar(value="Listo.")
@@ -757,11 +756,28 @@ class Aplicacion(tk.Tk):
         self.val_ultima = []
 
     def _cargar_icono(self):
+        """Aplica el icono de GEARLAB a la ventana y a la barra de tareas."""
+        assets = datos.carpeta_assets()
         try:
-            self._icono_app = tk.PhotoImage(file=str(datos.carpeta_recursos() / 'assets' / 'icono.ppm'))
+            # PPM es compatible con Tk sin añadir dependencias gráficas.
+            self._icono_app = tk.PhotoImage(file=str(assets / "icono.ppm"))
             self.iconphoto(True, self._icono_app)
         except (tk.TclError, OSError):
             self._icono_app = None
+
+        # Windows usa además el ICO para la ventana y la barra de tareas.
+        icono_ico = assets / "icono.ico"
+        if icono_ico.is_file():
+            try:
+                self.iconbitmap(default=str(icono_ico))
+            except tk.TclError:
+                pass
+
+        # Nombre de clase estable para que Linux identifique la aplicación.
+        try:
+            self.wm_class("GEARLAB", "GEARLAB")
+        except tk.TclError:
+            pass
 
     def _tab_busqueda_online(self):
         t = ttk.Frame(self.nb, padding=18)
@@ -1666,38 +1682,12 @@ class Aplicacion(tk.Tk):
         ttk.Button(b, text="Cancelar", command=d.destroy).pack(side="left", padx=4)
         ttk.Button(b, text="Aceptar", command=aceptar).pack(side="left")
 
-    def dialogo_autores(self):
-        p = self.datos["proyecto"]
-        d, f = self._dialogo("Identificación del programa y autores")
-        f.columnconfigure(1, weight=1)
-        vars_ = {}
-        for k, (clave, et) in enumerate((("titulo", "Título"), ("institucion", "Institución"),
-                                         ("curso", "Curso"), ("docente", "Docente"))):
-            ttk.Label(f, text=et).grid(row=k, column=0, sticky="w")
-            vars_[clave] = tk.StringVar(value=p.get(clave, ""))
-            ttk.Entry(f, textvariable=vars_[clave], width=60).grid(row=k, column=1, sticky="ew", pady=1)
-        ttk.Label(f, text="Autores (uno por línea)").grid(row=5, column=0, sticky="nw")
-        t = tk.Text(f, width=60, height=5, font=("Segoe UI", 9))
-        t.grid(row=5, column=1, sticky="ew")
-        t.insert("end", "\n".join(p.get("autores", [])))
-
-        def aceptar():
-            for clave in vars_:
-                p[clave] = vars_[clave].get().strip()
-            p["autores"] = [a.strip() for a in t.get("1.0", "end").splitlines() if a.strip()]
-            self._actualizar_cabecera()
-            self.title(p["titulo"])
-            d.destroy()
-
-        b = ttk.Frame(f)
-        b.grid(row=6, column=0, columnspan=2, sticky="e", pady=(6, 0))
-        ttk.Button(b, text="Cancelar", command=d.destroy).pack(side="left", padx=4)
-        ttk.Button(b, text="Aceptar (recuerde «Guardar datos»)", command=aceptar).pack(side="left")
 
 
 def main():
-    try:  # nitidez en pantallas de alta resolución (Windows)
+    try:  # Identidad de aplicación y nitidez en Windows.
         import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("GEARLAB.Desktop")
         ctypes.windll.shcore.SetProcessDpiAwareness(1)
     except Exception:  # noqa: BLE001
         pass
