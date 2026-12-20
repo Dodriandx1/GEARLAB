@@ -164,7 +164,7 @@ def exportar_graficas(carpeta: Path, resultados: list, comparacion=None, dpi=200
     carpeta = Path(carpeta)
     carpeta.mkdir(parents=True, exist_ok=True)
     pdf_ruta = carpeta / "graficas.pdf"
-    with PdfPages(pdf_ruta) as pdf:
+    with graficas.tema_claro(), PdfPages(pdf_ruta) as pdf:
         for j, res in enumerate(resultados):
             for n in range(len(graficas.GRAFICAS)):
                 fig = Figure(figsize=(9, 5.5))
