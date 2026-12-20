@@ -5,7 +5,8 @@
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)
 ![MATLAB / Octave](https://img.shields.io/badge/MATLAB%20%2F%20Octave-validaci%C3%B3n-0076A8)
-![Windows](https://img.shields.io/badge/Windows-.exe-0078D6?logo=windows&logoColor=white)\n![Linux](https://img.shields.io/badge/Linux-binario-FCC624?logo=linux&logoColor=black)
+![Windows](https://img.shields.io/badge/Windows-.exe-0078D6?logo=windows&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-binario-FCC624?logo=linux&logoColor=black)
 
 [![Descargar para Windows](https://img.shields.io/badge/⬇_DESCARGAR_.EXE-Windows-2ea44f?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Dodriandx1/Software-para-analisis-de-relaciones-de-transmision-de-cajas-de-cambio/releases/download/windows-latest/AnalisisCajasCambios.exe)
 
