@@ -27,7 +27,10 @@ requires = ["numpy"]
 
 [tool.briefcase.app.gearlab_movil.android]
 requires = ["toga-android~=0.6.0"]
-base_theme = "Theme.Material3.DayNight"
+# Tema claro fijo: la app usa su propia paleta clara.
+base_theme = "Theme.Material3.Light"
+# Al abrir el teclado la ventana no se encoge: así la barra de pestañas no sube con él.
+android_manifest_activity_attrs_extra_content = 'android:windowSoftInputMode="adjustPan"'
 build_gradle_dependencies = [
     "com.google.android.material:material:1.12.0",
     "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0",

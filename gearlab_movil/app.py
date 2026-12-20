@@ -7,13 +7,15 @@ from __future__ import annotations
 
 import copy
 import json
+import re
+import textwrap
 
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
 from cajas_app import analisis, datos, hoja
-from cajas_app.datos import parametros_desde_caja, relacion_de
+from cajas_app.datos import parametros_desde_caja
 from cajas_app.modelo import calcular, curvas, diagrama_sierra, validar_parametros
 
 from . import graficas_nativas as gn
@@ -29,7 +31,6 @@ CAMPOS = [
     ("neumatico", "perfil", "Perfil H/B [%]", 1),
     ("neumatico", "rin", "Rin [pulg]", 0.5),
     ("neumatico", "factor_rodadura", "Factor R dinámico [-]", 0.001),
-    ("diferencial", "relacion", "Relación del diferencial i_d", 0.0001),
     ("eficiencia", "caja", "Eficiencia de la caja η_c", 0.001),
     ("eficiencia", "diferencial", "Eficiencia grupo final η_d", 0.001),
 ]
@@ -53,18 +54,130 @@ GRAFICAS_COMP = [
 
 MARGEN = 10
 
+# Paleta (la misma familia de colores que la versión de escritorio).
+AZUL = "#10243b"
+AZUL_2 = "#1d3a5c"
+TURQUESA = "#0f9d8a"
+FONDO = "#edf2f8"
+TARJETA = "#ffffff"
+TEXTO = "#24364b"
+TEXTO_2 = "#5b6b7d"
+ROJO = "#c62828"
+
+MIN_MARCHAS, MAX_MARCHAS = 2, 10
+
 
 def _fila(*hijos, **estilo):
     return toga.Box(children=list(hijos), style=Pack(direction=ROW, margin_bottom=6, **estilo))
 
 
+def envolver(texto: str, ancho: int = 42) -> str:
+    """Parte un texto en líneas cortas: en Android las etiquetas no se ajustan solas al ancho."""
+    return "\n".join(textwrap.fill(p, ancho) if p else "" for p in (texto or "").split("\n"))
+
+
+def texto_relacion(g: dict | None) -> str:
+    """Texto editable de una marcha: «31:41 13:46» si hay dientes, o la relación («4.68»)."""
+    if not g:
+        return ""
+    if g.get("pares"):
+        return " ".join(f"{int(a)}:{int(b)}" for a, b in g["pares"])
+    return f"{float(g.get('relacion', 1)):.4f}".rstrip("0").rstrip(".")
+
+
+def leer_relacion(texto: str, nombre: str = "") -> tuple[list, float]:
+    """Interpreta lo escrito para una marcha.
+
+    «31:41 13:46» -> pares de dientes (conductor:conducido) y su relación (41/31 · 46/13).
+    «4.68» o «4,68» -> relación directa, sin dientes.
+    """
+    fichas = [f for f in re.split(r"[\s;·]+", (texto or "").strip()) if f]
+    quien = f"{nombre}: " if nombre else ""
+    if not fichas:
+        raise ValueError(f"{quien}escriba la relación o los dientes (p. ej. 31:41 13:46).")
+    if any(":" in f for f in fichas):
+        pares, rel = [], 1.0
+        for f in fichas:
+            partes = f.split(":")
+            if len(partes) != 2 or not all(x.isdigit() and int(x) > 0 for x in partes):
+                raise ValueError(f"{quien}«{f}» no es un par de dientes válido (use conductor:conducido).")
+            a, b = int(partes[0]), int(partes[1])
+            pares.append([a, b])
+            rel *= b / a
+        return pares, rel
+    if len(fichas) != 1:
+        raise ValueError(f"{quien}escriba un solo número o pares de dientes con «:».")
+    try:
+        rel = float(fichas[0].replace(",", "."))
+    except ValueError:
+        raise ValueError(f"{quien}«{fichas[0]}» no es un número.") from None
+    if rel <= 0:
+        raise ValueError(f"{quien}la relación debe ser mayor que cero.")
+    return [], rel
+
+
+def _tarjeta(titulo, *hijos, subtitulo=None):
+    """Bloque blanco con título, sobre el fondo gris azulado."""
+    cabeza = [toga.Label(titulo, style=Pack(font_weight="bold", font_size=14, color=AZUL,
+                                            background_color=TARJETA, margin=(12, 14, 2, 14)))]
+    if subtitulo:
+        cabeza.append(toga.Label(subtitulo, style=Pack(font_size=9, color=TEXTO_2, background_color=TARJETA,
+                                                       margin=(0, 14, 4, 14))))
+    cuerpo = toga.Box(children=list(hijos), style=Pack(direction=COLUMN, background_color=TARJETA,
+                                                       margin=(6, 14, 12, 14)))
+    return toga.Box(children=cabeza + [cuerpo], style=Pack(direction=COLUMN, background_color=TARJETA,
+                                                         margin=(0, MARGEN, MARGEN, MARGEN)))
+
+
+def _indicador(fondo, color_valor, color_etiqueta):
+    """Cifra destacada con su etiqueta debajo; devuelve (caja, etiqueta_valor, etiqueta_texto)."""
+    valor = toga.Label("—", style=Pack(font_weight="bold", font_size=16, color=color_valor,
+                                       background_color=fondo, text_align="center", margin=(8, 4, 0, 4)))
+    texto = toga.Label("", style=Pack(font_size=9, color=color_etiqueta, background_color=fondo,
+                                      text_align="center", margin=(0, 4, 8, 4)))
+    caja = toga.Box(children=[valor, texto], style=Pack(direction=COLUMN, flex=1, background_color=fondo,
+                                                         margin=(0, 3)))
+    return caja, valor, texto
+
+
+def _ficha(titulo, destacado, detalle, cifras):
+    """Tarjeta de una marcha: título, valor destacado, detalle y cifras en dos columnas."""
+    cab = toga.Box(children=[
+        toga.Label(titulo, style=Pack(flex=1, font_weight="bold", font_size=15, color=AZUL,
+                                      background_color=TARJETA)),
+        toga.Label(destacado, style=Pack(font_weight="bold", font_size=13, color=TURQUESA,
+                                         background_color=TARJETA)),
+    ], style=Pack(direction=ROW, background_color=TARJETA, margin=(10, 14, 2, 14)))
+    hijos = [cab]
+    if detalle:
+        hijos.append(toga.Label(envolver(detalle, 46), style=Pack(font_size=10, color=TEXTO_2, background_color=TARJETA,
+                                                    margin=(0, 14, 4, 14))))
+    for k in range(0, len(cifras), 2):
+        celdas = []
+        for valor, texto in cifras[k:k + 2]:
+            celdas.append(toga.Box(children=[
+                toga.Label(valor, style=Pack(font_weight="bold", font_size=13, color=TEXTO,
+                                             background_color=TARJETA)),
+                toga.Label(texto, style=Pack(font_size=9, color=TEXTO_2, background_color=TARJETA)),
+            ], style=Pack(direction=COLUMN, flex=1, background_color=TARJETA)))
+        if len(celdas) == 1:
+            celdas.append(toga.Box(style=Pack(flex=1, background_color=TARJETA)))
+        hijos.append(toga.Box(children=celdas, style=Pack(direction=ROW, background_color=TARJETA,
+                                                          margin=(4, 14, 4, 14))))
+    hijos.append(toga.Box(style=Pack(height=8, background_color=TARJETA)))
+    return toga.Box(children=hijos, style=Pack(direction=COLUMN, background_color=TARJETA,
+                                               margin=(0, MARGEN, 8, MARGEN)))
+
+
+def _boton(texto, accion, principal=True, **estilo):
+    colores = {"background_color": TURQUESA, "color": "#ffffff"} if principal else \
+        {"background_color": "#dce7f2", "color": AZUL}
+    return toga.Button(texto, on_press=accion, style=Pack(font_weight="bold", **colores, **estilo))
+
+
 def _corto(nombre, n=26):
     """Nombre recortado para que la lista desplegable quepa en un teléfono."""
     return nombre if len(nombre) <= n else nombre[:n - 1].rstrip() + "…"
-
-
-def _titulo(texto):
-    return toga.Label(texto, style=Pack(font_weight="bold", font_size=13, margin=(12, 0, 6, 0)))
 
 
 class GearlabMovil(toga.App):
@@ -120,47 +233,153 @@ class GearlabMovil(toga.App):
 
     # ---------------------------------------------------------- pestañas
     def _pestana_caja(self):
-        caja = toga.Box(style=Pack(direction=COLUMN, margin=MARGEN))
+        # Encabezado con las cifras clave de la caja elegida.
+        self.lbl_cab_nombre = toga.Label("", style=Pack(font_size=10, color="#a9bfd8", background_color=AZUL,
+                                                        margin=(0, 16, 10, 16)))
+        indicadores, self.kpi = [], []
+        for _ in range(3):
+            caja_i, valor, texto = _indicador(AZUL_2, "#ffffff", "#a9bfd8")
+            indicadores.append(caja_i)
+            self.kpi.append((valor, texto))
+        cabecera = toga.Box(children=[
+            toga.Label("GEARLAB", style=Pack(font_weight="bold", font_size=22, color="#ffffff",
+                                             background_color=AZUL, margin=(16, 16, 0, 16))),
+            toga.Label("Análisis de relaciones de transmisión", style=Pack(font_size=11, color="#7fe3d6",
+                                                                           background_color=AZUL,
+                                                                           margin=(0, 16, 4, 16))),
+            self.lbl_cab_nombre,
+            toga.Box(children=indicadores, style=Pack(direction=ROW, background_color=AZUL,
+                                                      margin=(0, 13, 16, 13))),
+        ], style=Pack(direction=COLUMN, background_color=AZUL, margin_bottom=MARGEN))
+
         self.sel_caja = toga.Selection(items=[_corto(c["nombre"]) for c in self.datos["cajas"]],
-                                       on_change=self._cambiar_caja, style=Pack(margin_bottom=6))
-        self.lbl_info = toga.Label("", style=Pack(font_size=10, margin_bottom=4))
-        caja.add(_titulo("Caja de cambios"), self.sel_caja, self.lbl_info)
-        grupo_actual = None
-        nombres_grupo = {"motor": "Motor", "neumatico": "Neumático", "diferencial": "Grupo final",
-                         "eficiencia": "Eficiencia mecánica"}
+                                       on_change=self._cambiar_caja, style=Pack(margin_bottom=4))
+        self.lbl_info = toga.Label("", style=Pack(font_size=10, color=TEXTO_2, background_color=TARJETA))
+        t_caja = _tarjeta("Caja de cambios", self.sel_caja, self.lbl_info)
+
+        # Editor de relaciones: una fila por marcha, más la reversa y el diferencial.
+        self.box_marchas = toga.Box(style=Pack(direction=COLUMN, background_color=TARJETA))
+        self.filas_marchas = []
+        self.ent_rev, self.lbl_rev = self._fila_relacion("R", self.box_extra_rev())
+        self.ent_dif, self.lbl_dif = self._fila_relacion("Dif.", self.box_extra_dif)
+        t_rel = _tarjeta(
+            "Relaciones de la caja",
+            self.box_marchas,
+            _fila(_boton("+ Marcha", self._agregar_marcha, False, flex=1, margin_right=6),
+                  _boton("− Marcha", self._quitar_marcha, False, flex=1), margin_top=4),
+            toga.Label("Marcha atrás (vacío = sin reversa)", style=Pack(font_size=10, color=TEXTO_2,
+                                                                         background_color=TARJETA,
+                                                                         margin_top=8)),
+            self.box_rev,
+            toga.Label("Grupo final (diferencial)", style=Pack(font_size=10, color=TEXTO_2,
+                                                               background_color=TARJETA, margin_top=4)),
+            self.box_extra_dif,
+            subtitulo="Dientes conductor:conducido de cada par\n(p. ej. 31:41 13:46) o la relación\n"
+                      "directa (1 = marcha directa).")
+
+        tarjetas = {}
+        nombres_grupo = {"motor": "Motor", "neumatico": "Neumático", "eficiencia": "Eficiencia mecánica"}
         for grupo, clave, etiqueta, paso in CAMPOS:
-            if grupo != grupo_actual:
-                caja.add(_titulo(nombres_grupo[grupo]))
-                grupo_actual = grupo
-            entrada = toga.NumberInput(step=paso, min=0, style=Pack(width=130))
+            entrada = toga.NumberInput(step=paso, min=0, style=Pack(width=120))
             self.entradas[(grupo, clave)] = entrada
-            caja.add(_fila(toga.Label(etiqueta, style=Pack(flex=1, margin_top=8)), entrada))
-        self.lbl_estado = toga.Label("", style=Pack(font_size=10, color="#c62828", margin=(6, 0)))
-        caja.add(self.lbl_estado)
-        caja.add(_fila(
-            toga.Button("Calcular", on_press=self.calcular, style=Pack(flex=1, margin_right=6)),
-            toga.Button("Restablecer caja", on_press=self._restablecer, style=Pack(flex=1)),
-        ))
-        caja.add(toga.Label("Los valores se guardan en el teléfono al calcular.",
-                            style=Pack(font_size=9, margin_bottom=12)))
+            tarjetas.setdefault(grupo, []).append(
+                _fila(toga.Label(etiqueta, style=Pack(flex=1, margin_top=10, color=TEXTO,
+                                                      background_color=TARJETA)),
+                      entrada, background_color=TARJETA))
+
+        self.lbl_estado = toga.Label("", style=Pack(font_size=10, color=ROJO, margin=(0, 16, 6, 16)))
+        acciones = _fila(_boton("Calcular", self.calcular, True, flex=1, margin_right=6, height=48),
+                         _boton("Restablecer", self._restablecer, False, flex=1, height=48),
+                         margin=(0, MARGEN, 4, MARGEN))
+
+        cont = toga.Box(style=Pack(direction=COLUMN, background_color=FONDO))
+        cont.add(cabecera, t_caja, t_rel)
+        for grupo in ("motor", "neumatico", "eficiencia"):
+            cont.add(_tarjeta(nombres_grupo[grupo], *tarjetas[grupo]))
+        cont.add(self.lbl_estado, acciones,
+                 toga.Label("Los datos se guardan en el teléfono al calcular.",
+                            style=Pack(font_size=9, color=TEXTO_2, margin=(0, 16, 12, 16))))
         # Android admite como máximo 5 pestañas: «Acerca de» va al final de esta.
-        caja.add(_titulo("Acerca de"), self._pestana_acerca())
-        return toga.ScrollContainer(content=caja, horizontal=False)
+        cont.add(_tarjeta("Acerca de", self._pestana_acerca()))
+        return toga.ScrollContainer(content=cont, horizontal=False)
+
+    def box_extra_rev(self):
+        self.box_rev = toga.Box(style=Pack(direction=COLUMN, background_color=TARJETA))
+        self.box_extra_dif = toga.Box(style=Pack(direction=COLUMN, background_color=TARJETA))
+        return self.box_rev
+
+    def _fila_relacion(self, nombre, contenedor):
+        """Fila «nombre | texto editable | relación resultante» dentro de ``contenedor``."""
+        resultado = toga.Label("", style=Pack(width=74, font_weight="bold", color=TURQUESA,
+                                              background_color=TARJETA, text_align="right", margin_top=10))
+        entrada = toga.TextInput(on_change=lambda w: self._mostrar_relacion(w, resultado),
+                                 style=Pack(flex=1, margin=(0, 6)))
+        contenedor.add(_fila(toga.Label(nombre, style=Pack(width=40, font_weight="bold", color=AZUL,
+                                                           background_color=TARJETA, margin_top=10)),
+                             entrada, resultado, background_color=TARJETA))
+        return entrada, resultado
+
+    @staticmethod
+    def _mostrar_relacion(entrada, etiqueta):
+        if not (entrada.value or "").strip():
+            etiqueta.text, etiqueta.style.color = "—", TEXTO_2
+            return
+        try:
+            _, rel = leer_relacion(entrada.value)
+            etiqueta.text, etiqueta.style.color = f"{rel:.4f}", TURQUESA
+        except ValueError:
+            etiqueta.text, etiqueta.style.color = "error", ROJO
+
+    def _poner_marchas(self, textos):
+        """Reconstruye las filas de marchas con los textos dados."""
+        self.box_marchas.clear()
+        self.filas_marchas = []
+        for k, texto in enumerate(textos):
+            entrada, etiqueta = self._fila_relacion(f"{k + 1}.ª", self.box_marchas)
+            entrada.value = texto
+            self._mostrar_relacion(entrada, etiqueta)
+            self.filas_marchas.append((entrada, etiqueta))
+
+    def _agregar_marcha(self, widget, **kw):
+        textos = [e.value for e, _ in self.filas_marchas]
+        if len(textos) >= MAX_MARCHAS:
+            self.lbl_estado.text = f"Máximo {MAX_MARCHAS} marchas."
+            return
+        try:
+            _, ultima = leer_relacion(textos[-1]) if textos else ([], 1.0)
+        except ValueError:
+            ultima = 1.0
+        self._poner_marchas(textos + [f"{ultima * 0.8:.3f}"])
+
+    def _quitar_marcha(self, widget, **kw):
+        textos = [e.value for e, _ in self.filas_marchas]
+        if len(textos) <= MIN_MARCHAS:
+            self.lbl_estado.text = f"Mínimo {MIN_MARCHAS} marchas."
+            return
+        self._poner_marchas(textos[:-1])
 
     def _pestana_resultados(self):
-        self.lbl_resumen = toga.Label("", style=Pack(font_size=10, margin=MARGEN))
-        self.tabla_res = toga.Table(
-            columns=["Marcha", "i caja", "i total", "v ref [km/h]", "v máx [km/h]", "T rueda [N·m]",
-                     "F [N]", "φ", "Caída [rpm]"],
-            style=Pack(flex=1, margin=(0, MARGEN, MARGEN, MARGEN)))
-        return toga.Box(children=[self.lbl_resumen, self.tabla_res], style=Pack(direction=COLUMN, flex=1))
+        indicadores, self.kpi_res = [], []
+        for _ in range(3):
+            caja_i, valor, texto = _indicador(TARJETA, TURQUESA, TEXTO_2)
+            indicadores.append(caja_i)
+            self.kpi_res.append((valor, texto))
+        fila_kpi = toga.Box(children=indicadores, style=Pack(direction=ROW, margin=(MARGEN, 7, 0, 7)))
+        self.lbl_resumen = toga.Label("", style=Pack(font_size=10, color=TEXTO_2, margin=MARGEN))
+        self.box_res = toga.Box(style=Pack(direction=COLUMN, background_color=FONDO))
+        self.filas_res = []
+        cont = toga.Box(children=[fila_kpi, self.lbl_resumen, self.box_res,
+                                  toga.Box(style=Pack(height=16, background_color=FONDO))],
+                        style=Pack(direction=COLUMN, background_color=FONDO))
+        return toga.ScrollContainer(content=cont, horizontal=False)
 
     def _pestana_graficas(self):
         self.sel_graf = toga.Selection(items=GRAFICAS, on_change=lambda w: self.dibujar(),
                                        style=Pack(margin=MARGEN))
         self.lienzo = toga.Canvas(on_resize=lambda w, width, height, **k: self.dibujar(),
                                   style=Pack(flex=1, margin=(0, MARGEN, MARGEN, MARGEN)))
-        return toga.Box(children=[self.sel_graf, self.lienzo], style=Pack(direction=COLUMN, flex=1))
+        return toga.Box(children=[self.sel_graf, self.lienzo],
+                        style=Pack(direction=COLUMN, flex=1, background_color=FONDO))
 
     def _pestana_comparar(self):
         self.modo_comunes = toga.Switch("Condiciones equivalentes",
@@ -168,33 +387,40 @@ class GearlabMovil(toga.App):
                                         style=Pack(margin=(MARGEN, MARGEN, 4, MARGEN)))
         self.sel_comp = toga.Selection(items=GRAFICAS_COMP, on_change=lambda w: self._dibujar_comp(),
                                        style=Pack(margin=(0, MARGEN, 4, MARGEN)))
-        self.tabla_comp = toga.Table(
-            columns=["Caja", "Marchas", "i total 1.ª", "i total últ.", "Abertura", "φ medio",
-                     "T rueda 1.ª", "v máx"],
-            style=Pack(height=150, margin=(0, MARGEN, 4, MARGEN)))
+        self.box_comp = toga.Box(style=Pack(direction=COLUMN, background_color=FONDO))
         self.lienzo_comp = toga.Canvas(on_resize=lambda w, width, height, **k: self._dibujar_comp(),
                                        style=Pack(height=340, margin=(0, MARGEN, 4, MARGEN)))
         self.txt_informe = toga.MultilineTextInput(readonly=True, style=Pack(height=420, font_size=9,
                                                                             margin=(0, MARGEN, MARGEN, MARGEN)))
-        cont = toga.Box(children=[self.modo_comunes, self.sel_comp, self.tabla_comp, self.lienzo_comp,
-                                  _titulo("  Análisis comparativo"), self.txt_informe],
-                        style=Pack(direction=COLUMN))
+        cont = toga.Box(children=[self.modo_comunes, self.box_comp, self.sel_comp, self.lienzo_comp,
+                                  toga.Label("Análisis comparativo", style=Pack(
+                                      font_weight="bold", font_size=14, color=AZUL, margin=(8, 14, 6, 14))),
+                                  self.txt_informe],
+                        style=Pack(direction=COLUMN, background_color=FONDO))
         self.res_comp = []
         return toga.ScrollContainer(content=cont, horizontal=False)
 
     def _pestana_hoja(self):
-        self.in_h_rpm = toga.NumberInput(step=1, min=1, style=Pack(flex=1, margin_right=6))
-        self.in_h_par = toga.NumberInput(step=0.1, min=0.1, style=Pack(flex=1))
-        cabecera = toga.Box(children=[
-            _fila(toga.Label("RPM del motor", style=Pack(flex=1)), toga.Label("Par motor [N·m]", style=Pack(flex=1))),
-            _fila(self.in_h_rpm, self.in_h_par),
-            toga.Button("Calcular hoja", on_press=self.calcular_hoja, style=Pack(margin_bottom=6)),
-        ], style=Pack(direction=COLUMN, margin=MARGEN))
-        self.tabla_hoja = toga.Table(
-            columns=["Marcha", "Engranajes", "i caja", "RPM salida", "Par [N·m]", "i total", "n árbol", "Vv [km/h]"],
-            style=Pack(flex=1, margin=(0, MARGEN)))
-        self.lbl_hoja = toga.Label("", style=Pack(font_size=10, margin=MARGEN))
-        return toga.Box(children=[cabecera, self.tabla_hoja, self.lbl_hoja], style=Pack(direction=COLUMN, flex=1))
+        self.in_h_rpm = toga.NumberInput(step=1, min=1, on_change=lambda w: self.calcular_hoja(),
+                                         style=Pack(flex=1, margin_right=6))
+        self.in_h_par = toga.NumberInput(step=0.1, min=0.1, on_change=lambda w: self.calcular_hoja(),
+                                         style=Pack(flex=1))
+        entradas = _tarjeta(
+            "Hoja de cálculo",
+            _fila(toga.Label("RPM del motor", style=Pack(flex=1, color=TEXTO, background_color=TARJETA)),
+                  toga.Label("Par motor [N·m]", style=Pack(flex=1, color=TEXTO, background_color=TARJETA)),
+                  background_color=TARJETA),
+            _fila(self.in_h_rpm, self.in_h_par, background_color=TARJETA),
+            _boton("Guardar valores", self.calcular_hoja, True, height=46),
+            subtitulo="Procedimiento de la hoja del docente.\nSe recalcula al escribir.")
+        self.lbl_hoja_estado = toga.Label("", style=Pack(font_size=10, color=ROJO, margin=(0, 16, 6, 16)))
+        self.box_hoja = toga.Box(style=Pack(direction=COLUMN, background_color=FONDO))
+        self.filas_hoja = []
+        cont = toga.Box(children=[toga.Box(style=Pack(height=MARGEN, background_color=FONDO)), entradas,
+                                  self.lbl_hoja_estado, self.box_hoja,
+                                  toga.Box(style=Pack(height=16, background_color=FONDO))],
+                        style=Pack(direction=COLUMN, background_color=FONDO))
+        return toga.ScrollContainer(content=cont, horizontal=False)
 
     def _pestana_acerca(self):
         p = self.datos["proyecto"]
@@ -210,10 +436,11 @@ class GearlabMovil(toga.App):
             ("Velocidad: v = 0.377 · r · n / i_total  ·  Hoja: Vv = 2π · R_din · n · 6×10⁻⁵ / i_total", 10, "normal"),
             ("Torque en la rueda: T = T_motor · i_total · η_caja · η_dif", 10, "normal"),
         ]
-        caja = toga.Box(style=Pack(direction=COLUMN, margin_bottom=24))
+        caja = toga.Box(style=Pack(direction=COLUMN, background_color=TARJETA))
         for texto, tam, peso in textos:
             if texto:
-                caja.add(toga.Label(texto, style=Pack(font_size=tam, font_weight=peso, margin_bottom=6)))
+                caja.add(toga.Label(envolver(texto, 44), style=Pack(font_size=tam, font_weight=peso, color=TEXTO,
+                                                      background_color=TARJETA, margin_bottom=6)))
         return caja
 
     # ----------------------------------------------------------- acciones
@@ -244,10 +471,15 @@ class GearlabMovil(toga.App):
         info = " · ".join(str(x) for x in (v.get("marca"), v.get("modelo"), v.get("anio")) if x)
         if c.get("datos_ejemplo"):
             info += ("\n" if info else "") + "⚠ Datos de ejemplo, no verificados."
-        self.lbl_info.text = info
+        self.lbl_info.text = envolver(info, 44)
+        self.lbl_cab_nombre.text = _corto(c["nombre"], 44)
+        self._poner_marchas([texto_relacion(g) for g in c["marchas"]])
+        self.ent_rev.value = texto_relacion(c.get("reversa"))
+        self.ent_dif.value = texto_relacion(c["diferencial"])
+        self._mostrar_relacion(self.ent_rev, self.lbl_rev)
+        self._mostrar_relacion(self.ent_dif, self.lbl_dif)
         for (grupo, clave), entrada in self.entradas.items():
-            valor = relacion_de(c["diferencial"]) if grupo == "diferencial" else c[grupo].get(clave, 0)
-            entrada.value = round(float(valor), 4)
+            entrada.value = round(float(c[grupo].get(clave, 0)), 4)
         rpm, par = hoja.valores_por_defecto(c)
         self.in_h_rpm.value = rpm
         self.in_h_par.value = par
@@ -260,25 +492,50 @@ class GearlabMovil(toga.App):
             x = float(entrada.value)
             if grupo == "eficiencia" and x > 1:
                 raise ValueError("Las eficiencias deben estar entre 0 y 1.")
-            if grupo == "diferencial":
-                c["diferencial"] = {"pares": [], "relacion": x}
-            else:
-                c[grupo][clave] = x
+            c[grupo][clave] = x
         c["motor"]["curva_torque"] = []   # en el móvil se usa torque constante
+
+        cambio_dientes = False
+
+        def actualizar(original, texto, nombre):
+            nonlocal cambio_dientes
+            pares, rel = leer_relacion(texto, nombre)
+            g = copy.deepcopy(original) if original else {}
+            if [list(map(int, x)) for x in (g.get("pares") or [])] != pares:
+                cambio_dientes = True
+                g.pop("z", None)
+            g["pares"], g["relacion"] = pares, round(rel, 6)
+            return g
+
+        originales = c["marchas"]
+        c["marchas"] = []
+        for k, (entrada, _) in enumerate(self.filas_marchas):
+            g = actualizar(originales[k] if k < len(originales) else None, entrada.value, f"{k + 1}.ª")
+            g["nombre"] = f"{k + 1}.ª"
+            c["marchas"].append(g)
+        if len(c["marchas"]) != len(originales):
+            cambio_dientes = True
+        if (self.ent_rev.value or "").strip():
+            c["reversa"] = actualizar(c.get("reversa"), self.ent_rev.value, "Marcha atrás")
+        else:
+            c["reversa"] = None
+        c["diferencial"] = actualizar(c["diferencial"], self.ent_dif.value, "Diferencial")
+        if cambio_dientes:
+            hoja.olvidar_numeracion(c)   # la tabla Z1…Zn ya no corresponde a los pares escritos
         return c
 
     def calcular(self, widget=None, **kw):
         try:
             c = self._leer_formulario()
         except ValueError as e:
-            self.lbl_estado.text = str(e)
+            self.lbl_estado.text = envolver(str(e))
             return
         p = parametros_desde_caja(c)
         errores, avisos = validar_parametros(p)
         if errores:
-            self.lbl_estado.text = errores[0]
+            self.lbl_estado.text = envolver(errores[0])
             return
-        self.lbl_estado.text = " ".join(avisos)
+        self.lbl_estado.text = envolver(" ".join(avisos))
         if widget is not None or c != self.caja:
             self.datos["cajas"][self.idx] = c
             self._guardar()
@@ -300,17 +557,29 @@ class GearlabMovil(toga.App):
 
     def _llenar_resultados(self):
         r = self.res
-        filas = []
-        for m in r.marchas + ([r.reversa] if r.reversa else []):
-            filas.append((m.marcha, f"{m.i_caja:.4f}", f"{m.i_total:.3f}", f"{m.v_ref:.1f}", f"{m.v_max:.1f}",
-                          f"{m.t_rueda_real:.0f}", f"{m.fuerza_real:.0f}",
-                          f"{m.escalonamiento:.3f}" if m.escalonamiento else "—",
-                          f"{m.caida_rpm:.0f}" if m.caida_rpm else "—"))
-        self.tabla_res.data = filas
+        self.filas_res = r.marchas + ([r.reversa] if r.reversa else [])
+        self.box_res.clear()
+        for m in self.filas_res:
+            cifras = [(f"{m.v_ref:.1f} km/h", f"v a {r.p.rpm_ref:.0f} rpm"), (f"{m.v_max:.1f} km/h", "v máxima"),
+                      (f"{m.t_rueda_real:.0f} N·m", "Torque en la rueda"), (f"{m.fuerza_real:.0f} N", "Fuerza de tracción")]
+            if m.escalonamiento:
+                cifras.append((f"{m.escalonamiento:.3f}", "Escalonamiento φ"))
+            if m.caida_rpm:
+                cifras.append((f"{m.caida_rpm:.0f} rpm", "Caída al cambiar"))
+            titulo = "Marcha atrás" if m is r.reversa else f"Marcha {m.marcha}"
+            self.box_res.add(_ficha(titulo, f"i = {m.i_total:.3f}",
+                                    f"Relación de caja {m.i_caja:.4f} · total {m.i_total:.3f}", cifras))
         p = r.p
-        self.lbl_resumen.text = (f"{p.nombre}\ni_d = {p.i_dif:.3f} · r = {p.radio:.3f} m · η = {p.eta_total:.3f} · "
-                                 f"n_ref = {p.rpm_ref:.0f} rpm\nabertura = {r.abertura:.2f} · "
-                                 f"φ medio = {r.escalonamiento_medio:.3f} · caída media = {r.caida_media:.0f} rpm")
+        cifras = [(f"{r.marchas[0].i_total:.2f}", "i total 1.ª"),
+                  (f"{r.marchas[-1].v_max:.0f} km/h", "v máx"),
+                  (f"{r.abertura:.2f}", "Abertura")]
+        for (valor, texto), (v2, t2), (cv, ct) in zip(self.kpi, self.kpi_res, cifras):
+            valor.text = v2.text = cv
+            texto.text = t2.text = ct
+        self.lbl_resumen.text = (f"{_corto(p.nombre, 44)}\n"
+                                 f"i_d = {p.i_dif:.3f} · r = {p.radio:.3f} m · η = {p.eta_total:.3f}\n"
+                                 f"n_ref = {p.rpm_ref:.0f} rpm · φ medio = {r.escalonamiento_medio:.3f}\n"
+                                 f"caída media al cambiar = {r.caida_media:.0f} rpm")
 
     # ----------------------------------------------------------- gráficas
     @staticmethod
@@ -377,10 +646,13 @@ class GearlabMovil(toga.App):
             lista = [calcular(parametros_desde_caja(c)) for c in cajas]
             titulo = "Condiciones propias de cada vehículo"
         self.res_comp = lista
-        self.tabla_comp.data = [
-            (f"Caja {j + 1}", len(r.marchas), f"{r.marchas[0].i_total:.2f}", f"{r.marchas[-1].i_total:.3f}",
-             f"{r.abertura:.2f}", f"{r.escalonamiento_medio:.3f}", f"{r.marchas[0].t_rueda_real:.0f}",
-             f"{r.marchas[-1].v_max:.1f}") for j, r in enumerate(lista)]
+        self.box_comp.clear()
+        for j, r in enumerate(lista):
+            self.box_comp.add(_ficha(f"Caja {j + 1}", f"{len(r.marchas)} marchas", _corto(r.p.nombre, 46), [
+                (f"{r.marchas[0].i_total:.2f}", "i total 1.ª"), (f"{r.marchas[-1].i_total:.3f}", "i total última"),
+                (f"{r.abertura:.2f}", "Abertura"), (f"{r.escalonamiento_medio:.3f}", "φ medio"),
+                (f"{r.marchas[0].t_rueda_real:.0f} N·m", "Torque rueda 1.ª"),
+                (f"{r.marchas[-1].v_max:.1f} km/h", "v máxima")]))
         leyenda = "\n".join(f"Caja {j + 1} = {r.p.nombre}" for j, r in enumerate(lista))
         self.txt_informe.value = leyenda + "\n\n" + analisis.generar_informe(lista, titulo)
         self._dibujar_comp()
@@ -418,21 +690,27 @@ class GearlabMovil(toga.App):
             if rpm <= 0 or par <= 0:
                 raise ValueError
         except (TypeError, ValueError):
-            self.lbl_hoja.text = "Las rpm y el par motor deben ser números positivos."
+            self.lbl_hoja_estado.text = "Las rpm y el par deben ser positivos."
             return
+        self.lbl_hoja_estado.text = ""
         c = self.caja
         if widget is not None:
             c["hoja"] = {"rpm_motor": rpm, "par_motor": par}
             self._guardar()
         h = hoja.calcular_hoja(c, rpm, par)
-        self.tabla_hoja.data = [
-            (f["marcha"], f["formula"], f"{f['i_caja']:.2f} : 1", f"{f['rpm_salida']:.0f}", f"{f['par_salida']:.2f}",
-             f"{f['i_total']:.1f}", f"{f['n_arbol']:.1f}", f"{f['vv']:.2f}") for f in h["filas"]]
-        r = h["radios"]
-        dif = f"Zp = {h['zp']} · Zc = {h['zc']} · " if h["zp"] else ""
-        self.lbl_hoja.text = (f"Diferencial: {dif}i = {h['i_dif']:.4f}\n"
-                              f"R nominal = {r['r_nominal']:.1f} mm · R estático = {r['r_estatico']:.1f} mm · "
-                              f"R dinámico = {r['r_dinamico']:.1f} mm")
+        self.filas_hoja = h["filas"]
+        self.box_hoja.clear()
+        for f in h["filas"]:
+            titulo = f"Marcha {f['marcha']}" if f["marcha"][:1].isdigit() else "Marcha atrás"
+            self.box_hoja.add(_ficha(titulo, f"{f['i_caja']:.2f} : 1", f["formula"], [
+                (f"{f['rpm_salida']:.0f}", "RPM a la salida"), (f"{f['par_salida']:.2f} N·m", "Par a la salida"),
+                (f"{f['i_total']:.2f}", "Relación total"), (f"{f['n_arbol']:.1f} rpm", "n árbol de accionamiento"),
+                (f"{f['vv']:.2f} km/h", "Velocidad Vv")]))
+        rr = h["radios"]
+        dif = f"Zp = {h['zp']} · Zc = {h['zc']}" if h["zp"] else "Relación ingresada"
+        self.box_hoja.add(_ficha("Diferencial y neumático", f"i = {h['i_dif']:.4f}", dif, [
+            (f"{rr['r_nominal']:.1f} mm", "R nominal"), (f"{rr['r_estatico']:.1f} mm", "R estático"),
+            (f"{rr['r_dinamico']:.1f} mm", "R dinámico")]))
 
 
 def main():

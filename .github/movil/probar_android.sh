@@ -9,7 +9,8 @@ echo "Paquete: $PKG"
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 60
-python3 .github/movil/recorrer_pestanas.py "$OUT"
+FALLO=0
+python3 .github/movil/recorrer_pestanas.py "$OUT" || FALLO=1
 adb logcat -d > "$OUT/logcat.txt"
 echo "----- Registro de la app (Python y errores de Android) -----"
 grep -E "MainActivity|python\.std|AndroidRuntime|Chaquopy|chaquopy|briefcase|Briefcase|FATAL" "$OUT/logcat.txt" | tail -150
@@ -35,6 +36,10 @@ fi
 if grep -q "Traceback" "$OUT/logcat.txt"; then
   echo "Se registró un error de Python:"
   grep -A40 "Traceback" "$OUT/logcat.txt" | head -120
+  exit 1
+fi
+if [ "$FALLO" = 1 ]; then
+  echo "Falló la prueba de interacción (ver arriba)."
   exit 1
 fi
 echo "La app sigue abierta y sin errores de Python."
