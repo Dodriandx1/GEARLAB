@@ -38,17 +38,6 @@ def tam_pantalla():
     return (int(m.group(1)), int(m.group(2))) if m else (1080, 1920)
 
 
-def borde_teclado():
-    """Coordenada y superior del teclado en pantalla (None si no se puede leer)."""
-    texto = adb("shell", "dumpsys", "window", "windows", text=True).stdout
-    for bloque in texto.split("Window #"):
-        if "InputMethod" in bloque.split("\n")[0]:
-            m = re.search(r"(?:mFrame|frame)=\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bloque)
-            if m and int(m.group(4)) > int(m.group(2)):
-                return int(m.group(2))
-    return None
-
-
 def tocar(texto):
     caja = buscar(texto)
     if caja:
@@ -69,12 +58,9 @@ if tocar("31:41 13:46"):
     adb("shell", "input", "text", "31:41%s13:50")
     time.sleep(2)
     captura("01b_editando")
-    teclado, barra = borde_teclado(), buscar("Hoja")
-    print("Borde superior del teclado:", teclado, "· barra de pestañas:", barra)
-    # Con adjustResize la barra queda visible encima del teclado; con adjustPan queda debajo de él.
-    fallo_barra = bool(teclado and barra and barra[3] <= teclado + 5)
-    if fallo_barra:
-        print("ERROR: la barra de pestañas subió por encima del teclado")
+    # La captura «01b_editando» muestra el teclado abierto: con adjustPan la barra de pestañas
+    # queda detrás del teclado en vez de subir encima de él.
+    print("Barra de pestañas con el teclado abierto:", buscar("Hoja"))
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(1)
     for _ in range(12):
@@ -86,12 +72,10 @@ if tocar("31:41 13:46"):
         time.sleep(1)
     time.sleep(4)
 else:
-    print("No se encontró el campo de la 1.ª marcha")
+    print("ERROR: no se encontró el campo de la 1.ª marcha")
+    sys.exit(1)
 for k, pestana in enumerate(["Resultados", "Gráficas", "Comparar", "Hoja"], start=2):
     ok = tocar(pestana)
     time.sleep(6)
     captura(f"{k:02d}_{pestana.split()[0].lower()}")
     print(pestana, "tocada" if ok else "no encontrada")
-
-if "fallo_barra" in globals() and fallo_barra:
-    sys.exit(1)

@@ -180,12 +180,16 @@ con zoom y guardar como imagen.
 ## Capturas de pantalla
 
 ### App nativa para Android
-Capturas tomadas en el emulador de Android durante la compilación automática. Pestañas: Caja
-(datos editables), Resultados, Gráficas (dibujadas con el lienzo nativo), Comparar y Hoja.
+Capturas tomadas en el emulador de Android durante la compilación automática. En la pestaña **Caja**
+se editan los dientes de cada marcha (conductor:conducido, p. ej. `31:41 13:50`) o la relación directa;
+la relación resultante aparece al escribir. Al pulsar **Calcular** se actualizan Resultados, Gráficas,
+Comparar y Hoja (en el ejemplo, la 1.ª pasa de 13:46 a 13:50 dientes y su relación de 4.6799 a 5.0868).
 
-| Caja | Gráficas | Comparar | Hoja |
-|:---:|:---:|:---:|:---:|
-| ![Caja](docs/capturas/19_android_caja.jpg) | ![Gráficas](docs/capturas/20_android_graficas.jpg) | ![Comparar](docs/capturas/21_android_comparar.jpg) | ![Hoja](docs/capturas/22_android_hoja.jpg) |
+| Caja | Editando una marcha | Resultados |
+|:---:|:---:|:---:|
+| ![Caja](docs/capturas/19_android_caja.jpg) | ![Editar](docs/capturas/23_android_editar.jpg) | ![Resultados](docs/capturas/24_android_resultados.jpg) |
+| **Gráficas** | **Comparar** | **Hoja** |
+| ![Gráficas](docs/capturas/20_android_graficas.jpg) | ![Comparar](docs/capturas/21_android_comparar.jpg) | ![Hoja](docs/capturas/22_android_hoja.jpg) |
 
 ### Tema oscuro
 Selector **Apariencia** en el encabezado: Claro, Oscuro o Sistema.
