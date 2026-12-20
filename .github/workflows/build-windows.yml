@@ -56,6 +56,8 @@ jobs:
           Copy-Item dist\AnalisisCajasCambios.exe entrega\
           Copy-Item docs\MANUAL_USUARIO.md entrega\
           Copy-Item -Recurse matlab entrega\matlab
+          $hash = (Get-FileHash entrega\AnalisisCajasCambios.exe -Algorithm SHA256).Hash
+          Set-Content -Path entrega\SHA256SUMS.txt -Value "$hash  AnalisisCajasCambios.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: AnalisisCajasCambios-Windows
@@ -72,6 +74,7 @@ jobs:
             Descarga `AnalisisCajasCambios.exe` y ejecútalo en Windows. No requiere instalar Python.
           files: |
             entrega/AnalisisCajasCambios.exe
+            entrega/SHA256SUMS.txt
             entrega/MANUAL_USUARIO.md
             entrega/matlab/**
           overwrite_files: true
