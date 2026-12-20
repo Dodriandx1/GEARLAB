@@ -13,8 +13,12 @@ import tkinter.font as tkfont
 from . import analisis, datos, exportar, graficas, hoja, modelo, multilenguaje, tema, validacion, importacion_documentos  # noqa: E402
 from .modelo import calcular, diametro_neumatico_mm, relacion_desde_pares  # noqa: E402
 
-FUENTE_UI = "DejaVu Sans" if sys.platform.startswith("linux") else "Segoe UI"
-FUENTE_MONO = "DejaVu Sans Mono" if sys.platform.startswith("linux") else "Consolas"
+if sys.platform == "win32":
+    FUENTE_UI, FUENTE_MONO = "Segoe UI", "Consolas"
+elif sys.platform == "darwin":
+    FUENTE_UI, FUENTE_MONO = "Helvetica Neue", "Menlo"
+else:
+    FUENTE_UI, FUENTE_MONO = "DejaVu Sans", "DejaVu Sans Mono"
 
 AZUL = "#101d32"
 ROJO = "#ef5b68"
@@ -73,8 +77,29 @@ class PanelDesplazable(ttk.Frame):
             barra_x.pack(side="bottom", fill="x")
         barra.pack(side="right", fill="y")
         self.canvas.pack(side="left", fill="both", expand=True)
-        self.interior.bind("<Enter>", lambda e: self.canvas.bind_all("<MouseWheel>", self._rueda))
-        self.interior.bind("<Leave>", lambda e: self.canvas.unbind_all("<MouseWheel>"))
+        self.interior.bind("<Enter>", self._activar_rueda)
+        self.interior.bind("<Leave>", self._desactivar_rueda)
+
+    # Rueda del ratón: Windows y macOS usan <MouseWheel>; Linux (X11) usa los botones 4 y 5.
+    def _activar_rueda(self, _e=None):
+        self.canvas.bind_all("<MouseWheel>", self._rueda)
+        self.canvas.bind_all("<Button-4>", lambda e: self.canvas.yview_scroll(-1, "units"))
+        self.canvas.bind_all("<Button-5>", lambda e: self.canvas.yview_scroll(1, "units"))
+        self.canvas.bind_all("<Shift-MouseWheel>", self._rueda_x)
+
+    def _desactivar_rueda(self, _e=None):
+        for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>", "<Shift-MouseWheel>"):
+            self.canvas.unbind_all(ev)
+
+    def _pasos(self, e):
+        # Windows: múltiplos de 120; macOS: valores pequeños (±1, ±2…).
+        if sys.platform == "darwin":
+            return -e.delta
+        return int(-e.delta / 120) or (-1 if e.delta > 0 else 1)
+
+    def _rueda_x(self, e):
+        if self.horizontal:
+            self.canvas.xview_scroll(self._pasos(e), "units")
 
     def _ajustar_ancho(self, e):
         # Con desplazamiento horizontal el contenido conserva su ancho natural si no cabe.
@@ -82,7 +107,7 @@ class PanelDesplazable(ttk.Frame):
         self.canvas.itemconfigure(self._win, width=ancho)
 
     def _rueda(self, e):
-        self.canvas.yview_scroll(int(-e.delta / 120) or (-1 if e.delta > 0 else 1), "units")
+        self.canvas.yview_scroll(self._pasos(e), "units")
 
 
 class PanelGrafica(ttk.Frame):

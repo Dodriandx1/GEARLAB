@@ -38,8 +38,12 @@ def carpeta_matlab() -> Path:
 # ---------------------------------------------------------------------------
 # Reporte HTML (JavaScript)
 # ---------------------------------------------------------------------------
-def generar_reporte_html(ruta: Path, proyecto: dict, cajas: list, analisis: str = "") -> Path:
-    """Construye un único archivo HTML con CSS, JS y datos incrustados (funciona sin Internet)."""
+def generar_reporte_html(ruta: Path, proyecto: dict, cajas: list, analisis: str = "", app: bool = False) -> Path:
+    """Construye un único archivo HTML con CSS, JS y datos incrustados (funciona sin Internet).
+
+    Con ``app=True`` se genera la versión «aplicación web» (ver :func:`generar_sitio_web`):
+    se puede instalar en el teléfono y recuerda los datos editados en el navegador.
+    """
     web = carpeta_web()
     python = []
     for c in cajas:
@@ -47,7 +51,7 @@ def generar_reporte_html(ruta: Path, proyecto: dict, cajas: list, analisis: str 
         python.append([{"marcha": m.marcha, "i_caja": m.i_caja, "n_salida": m.n_salida_ref, "v_ref": m.v_ref,
                         "t_rueda_real": m.t_rueda_real, "v_max": m.v_max} for m in res.marchas])
     datos = {"proyecto": proyecto, "fecha": datetime.now().strftime("%Y-%m-%d %H:%M"),
-             "cajas": cajas, "python": python, "analisis": analisis}
+             "cajas": cajas, "python": python, "analisis": analisis, "app": app}
     # Evita que un texto con "</script>" cierre la etiqueta antes de tiempo.
     datos_js = json.dumps(datos, ensure_ascii=False).replace("</", "<\\/")
     html = (web / "plantilla.html").read_text(encoding="utf-8")
@@ -57,8 +61,107 @@ def generar_reporte_html(ruta: Path, proyecto: dict, cajas: list, analisis: str 
                              ("/*__GRAFICAS__*/", (web / "graficas.js").read_text(encoding="utf-8")),
                              ("/*__APP__*/", (web / "app.js").read_text(encoding="utf-8"))):
         html = html.replace(marca, contenido)
+    if app:
+        html = html.replace("<title>Reporte interactivo — Cajas de cambios</title>", _CABECERA_APP)
+        html = html.replace("</body>", _REGISTRO_SW + "</body>")
     Path(ruta).write_text(html, encoding="utf-8")
     return Path(ruta)
+
+
+# ---------------------------------------------------------------------------
+# Aplicación web instalable (Android, iPhone, iPad y cualquier navegador)
+# ---------------------------------------------------------------------------
+VERSION_WEB = "1"
+
+_CABECERA_APP = """<title>GEARLAB — Cajas de cambios</title>
+<meta name="description" content="Cálculo, gráficas y comparación de tres cajas de cambios automotrices.">
+<meta name="theme-color" content="#101d32">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icono-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GEARLAB">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">"""
+
+_REGISTRO_SW = """<script>
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+"""
+
+_SERVICE_WORKER = """// Guarda la aplicación en el dispositivo para que funcione sin Internet.
+const CACHE = "gearlab-web-v__VERSION__";
+const ARCHIVOS = ["./", "index.html", "manifest.webmanifest", "icono-192.png", "icono-512.png",
+                  "apple-touch-icon.png"];
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n !== CACHE).map((n) => caches.delete(n))))
+    .then(() => self.clients.claim()));
+});
+// Primero la red (para recibir versiones nuevas) y, sin conexión, la copia guardada.
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  e.respondWith(fetch(e.request).then((r) => {
+    const copia = r.clone();
+    caches.open(CACHE).then((c) => c.put(e.request, copia));
+    return r;
+  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});
+"""
+
+
+def _iconos_web(carpeta: Path):
+    """Iconos de la aplicación web a partir del icono de escritorio (si Pillow está disponible)."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return
+    origen = _base() / "assets" / "icono.png"
+    if not origen.is_file():
+        origen = _base() / "assets" / "icono.ppm"
+    if not origen.is_file():
+        return
+    with Image.open(origen) as im:
+        im = im.convert("RGBA")
+        for nombre, lado in (("icono-192.png", 192), ("icono-512.png", 512), ("apple-touch-icon.png", 180)):
+            im.resize((lado, lado), Image.LANCZOS).save(carpeta / nombre, format="PNG", optimize=True)
+
+
+def generar_sitio_web(carpeta: Path, proyecto: dict, cajas: list, analisis: str = "") -> Path:
+    """Genera la aplicación web instalable (PWA) en ``carpeta``.
+
+    Se publica en GitHub Pages; en Android/iPhone/iPad se instala con «Agregar a pantalla de
+    inicio» y funciona sin conexión. Recalcula en JavaScript y guarda los cambios en el navegador.
+    """
+    carpeta = Path(carpeta)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    generar_reporte_html(carpeta / "index.html", proyecto, cajas, analisis, app=True)
+    manifiesto = {
+        "name": "GEARLAB — Análisis de cajas de cambios",
+        "short_name": "GEARLAB",
+        "description": "Cálculo, gráficas y comparación de tres cajas de cambios automotrices.",
+        "lang": "es",
+        "start_url": "./",
+        "scope": "./",
+        "display": "standalone",
+        "orientation": "any",
+        "background_color": "#101d32",
+        "theme_color": "#101d32",
+        "icons": [
+            {"src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+            {"src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+        ],
+    }
+    (carpeta / "manifest.webmanifest").write_text(json.dumps(manifiesto, ensure_ascii=False, indent=2),
+                                                   encoding="utf-8")
+    (carpeta / "sw.js").write_text(_SERVICE_WORKER.replace("__VERSION__", VERSION_WEB), encoding="utf-8")
+    (carpeta / ".nojekyll").write_text("", encoding="utf-8")
+    _iconos_web(carpeta)
+    return carpeta / "index.html"
 
 
 # ---------------------------------------------------------------------------
