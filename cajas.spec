@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Especificación de PyInstaller: genera AnalisisCajasCambios.exe (un solo archivo, sin consola).
-# Uso:  pyinstaller cajas.spec
+# Una sola especificación para generar el binario nativo de cada sistema.
+import sys
 
 a = Analysis(
     ["app.py"],
@@ -26,8 +26,8 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="AnalisisCajasCambios",
-    icon="assets/icono.ico",
+    name="AnalisisCajasCambios" if sys.platform == "win32" else "GEARLAB",
+    icon="assets/icono.ico" if sys.platform == "win32" else None,
     debug=False,
     strip=False,
     upx=False,
