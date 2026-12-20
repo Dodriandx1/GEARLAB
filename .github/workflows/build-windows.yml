@@ -110,11 +110,11 @@ jobs:
           EOF
           (cd entrega && sha256sum GEARLAB > SHA256SUMS.txt)
           tar -czf GEARLAB-Linux.tar.gz -C entrega .
+          cp GEARLAB-Linux.tar.gz entrega/
       - uses: actions/upload-artifact@v4
         with:
           name: GEARLAB-Linux
-          path: |
-            GEARLAB-Linux.tar.gz
+          path: entrega/GEARLAB-Linux.tar.gz
             entrega/SHA256SUMS.txt
 
   publicar:
