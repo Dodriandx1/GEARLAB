@@ -8,3 +8,6 @@ datos/cajas_usuario.json
 resultados_cajas/
 validacion_matlab.csv
 sitio/
+assets/movil/
+logs/
+build/gearlab_movil/
