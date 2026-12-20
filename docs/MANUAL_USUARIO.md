@@ -8,6 +8,14 @@ Abra `AnalisisCajasCambios.exe` con doble clic; no necesita instalar nada. Los c
 
 En Linux, ejecuta `bash install_linux.sh` desde la carpeta extraída para añadir el icono y el acceso directo al menú de aplicaciones.
 
+En macOS, descomprime `GEARLAB-macOS-arm64.zip` (chip Apple) o `GEARLAB-macOS-x86_64.zip` (Intel), arrastra
+**GEARLAB.app** a *Aplicaciones* y la primera vez ábrela con **clic derecho → Abrir**. Los datos se guardan en
+`~/Library/Application Support/GEARLAB`.
+
+En el **celular o la tablet** (Android, iPhone, iPad) abre la aplicación web https://dodriandx1.github.io/GEARLAB/
+y agrégala a la pantalla de inicio (Chrome: menú ⋮ → *Instalar aplicación*; Safari: *Compartir → Agregar a
+pantalla de inicio*). Funciona sin Internet después de la primera carga y recuerda los valores editados.
+
 ## 2. Pantalla principal
 
 - **Encabezado**: nombre del programa e identificación académica fija (autor, institución, curso y docente).
