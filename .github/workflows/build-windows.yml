@@ -114,7 +114,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: GEARLAB-Linux
-          path: entrega/GEARLAB-Linux.tar.gz
+          path: |
+            entrega/GEARLAB-Linux.tar.gz
             entrega/SHA256SUMS.txt
 
   publicar:
