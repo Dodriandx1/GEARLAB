@@ -124,9 +124,94 @@ jobs:
             entrega/GEARLAB-Linux.tar.gz
             entrega/SHA256SUMS.txt
 
+  macos:
+    needs: pruebas
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest      # Apple Silicon (M1, M2, M3, M4…)
+            arch: arm64
+          - runner: macos-15-intel    # Mac con procesador Intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    # La versión Intel es adicional: si su máquina no está disponible no bloquea la entrega.
+    continue-on-error: ${{ matrix.arch == 'x86_64' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencias
+        run: pip install -r requirements-dev.txt
+      - name: Pruebas
+        run: python -m pytest -q
+      - name: Crear icono y compilar GEARLAB.app
+        run: |
+          python assets/build_icon.py
+          pyinstaller --noconfirm --clean cajas.spec
+      - name: Probar arranque
+        run: |
+          dist/GEARLAB.app/Contents/MacOS/GEARLAB &
+          pid=$!
+          sleep 20
+          if ! kill -0 "$pid" 2>/dev/null; then
+            echo "GEARLAB.app se cerró inesperadamente."
+            exit 1
+          fi
+          kill "$pid"
+      - name: Preparar entrega macOS
+        run: |
+          mkdir -p entrega
+          ditto -c -k --keepParent dist/GEARLAB.app "entrega/GEARLAB-macOS-${{ matrix.arch }}.zip"
+          (cd entrega && shasum -a 256 "GEARLAB-macOS-${{ matrix.arch }}.zip" > "SHA256SUMS-macOS-${{ matrix.arch }}.txt")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GEARLAB-macOS-${{ matrix.arch }}
+          path: entrega
+
+  web:
+    needs: pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencias
+        run: pip install -r requirements.txt
+      - name: Generar la aplicación web (Android, iPhone, iPad y navegadores)
+        run: |
+          python assets/build_icon.py
+          python construir_web.py sitio
+          (cd sitio && zip -qr ../GEARLAB-Web.zip .)
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sitio
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GEARLAB-Web
+          path: GEARLAB-Web.zip
+
+  pages:
+    # Publica la aplicación web en GitHub Pages (requiere Pages activado con origen «GitHub Actions»).
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: web
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - id: despliegue
+        uses: actions/deploy-pages@v4
+
   publicar:
     if: success() && github.event_name != 'pull_request'
-    needs: [windows, linux]
+    needs: [windows, linux, macos, web]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -136,12 +221,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: windows-latest
-          name: Descargas GEARLAB para Windows y Linux
+          name: Descargas GEARLAB para Windows, macOS, Linux y Web
           body: |
             Versiones compiladas de GEARLAB.
 
-            - Windows: descarga GEARLAB-Windows/AnalisisCajasCambios.exe.
-            - Linux: descarga GEARLAB-Linux/GEARLAB-Linux.tar.gz, extrae y ejecuta ./GEARLAB.
+            - Windows: AnalisisCajasCambios.exe (doble clic).
+            - macOS: GEARLAB-macOS-arm64.zip (Apple Silicon) o GEARLAB-macOS-x86_64.zip (Intel).
+              Descomprime, arrastra GEARLAB.app a Aplicaciones y la primera vez ábrela con clic derecho → Abrir.
+            - Linux: GEARLAB-Linux.tar.gz, extrae y ejecuta ./GEARLAB.
+            - Android, iPhone, iPad y cualquier navegador: aplicación web (ver README) o GEARLAB-Web.zip.
 
             Los binarios se compilan por separado para cada sistema operativo.
             Consulta SHA256SUMS.txt para verificar la integridad de la descarga.
@@ -151,5 +239,9 @@ jobs:
             release-assets/GEARLAB-Windows/MANUAL_USUARIO.md
             release-assets/GEARLAB-Linux/GEARLAB-Linux.tar.gz
             release-assets/GEARLAB-Linux/SHA256SUMS.txt
+            release-assets/GEARLAB-macOS-*/GEARLAB-macOS-*.zip
+            release-assets/GEARLAB-macOS-*/SHA256SUMS-macOS-*.txt
+            release-assets/GEARLAB-Web/GEARLAB-Web.zip
+          fail_on_unmatched_files: false
           overwrite_files: true
           make_latest: true

@@ -12,6 +12,19 @@
   const originales = JSON.parse(JSON.stringify(R.cajas));
   let actual = 0;
 
+  // En la aplicación web los cambios se recuerdan en el navegador del dispositivo.
+  const CLAVE = "gearlab-cajas-v1";
+  if (R.app) {
+    try {
+      const guardadas = JSON.parse(localStorage.getItem(CLAVE) || "null");
+      if (Array.isArray(guardadas) && guardadas.length === R.cajas.length) R.cajas = guardadas;
+    } catch (e) { /* datos guardados no válidos: se usan los originales */ }
+  }
+  function guardar() {
+    if (!R.app) return;
+    try { localStorage.setItem(CLAVE, JSON.stringify(R.cajas)); } catch (e) { /* almacenamiento lleno o bloqueado */ }
+  }
+
   const $ = (s) => document.querySelector(s);
   const f = (v, d = 2) => (v == null || Number.isNaN(v) ? "—" : v.toFixed(d));
 
@@ -28,7 +41,8 @@
   function cabecera() {
     $("#titulo").textContent = R.proyecto.titulo;
     $("#autores").textContent = `${R.proyecto.institucion || ""} · Autores: ${(R.proyecto.autores || []).join(", ")}`;
-    $("#fecha").textContent = `Reporte generado: ${R.fecha}`;
+    $("#fecha").textContent = R.app ? `Aplicación web · datos del ${R.fecha} · los cambios se guardan en este dispositivo`
+                                    : `Reporte generado: ${R.fecha}`;
     const nav = $("#pestanas");
     R.cajas.forEach((c, j) => {
       const b = document.createElement("button");
@@ -76,7 +90,7 @@
         const coherente = m.rpm_min < m.rpm_max && m.rpm_ref >= m.rpm_min && m.rpm_ref <= m.rpm_max &&
           m.rpm_cambio > m.rpm_min && m.rpm_cambio <= m.rpm_max;
         $("#estado").textContent = coherente ? "" : "Revise los regímenes: mín < ref ≤ máx y mín < cambio ≤ máx.";
-        if (coherente) dibujarCaja();
+        if (coherente) { dibujarCaja(); guardar(); }
       };
       form.appendChild(lab);
     });
@@ -155,7 +169,7 @@
     $("#analisis").textContent = R.analisis || "";
   }
 
-  $("#restablecer").onclick = () => { R.cajas[actual] = JSON.parse(JSON.stringify(originales[actual])); formulario(); dibujarCaja(); };
+  $("#restablecer").onclick = () => { R.cajas[actual] = JSON.parse(JSON.stringify(originales[actual])); guardar(); formulario(); dibujarCaja(); };
   window.addEventListener("resize", () => ($("#vista-caja").hidden ? dibujarComparacion() : dibujarCaja()));
   cabecera();
   vista("caja");

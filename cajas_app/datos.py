@@ -52,6 +52,8 @@ def carpeta_usuario() -> Path:
     if sys.platform.startswith("linux"):
         base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
         return base / "gearlab"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "GEARLAB"
     return Path.home() / ".local" / "share" / "gearlab"
 
 
