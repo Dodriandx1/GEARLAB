@@ -15,7 +15,10 @@ En macOS, descomprime `GEARLAB-macOS-arm64.zip` (chip Apple) o `GEARLAB-macOS-x8
 En **Android**, instala `GEARLAB-Android.apk` (permite instalar apps de origen desconocido cuando lo pida). En
 **iPhone/iPad**, abre `GEARLAB-iOS-Xcode.zip` en un Mac con Xcode, elige tu Apple ID en *Signing* y pulsa *Run* con
 el iPhone conectado. La app móvil tiene las pestañas Caja (con los datos del proyecto al final), Resultados, Gráficas, Comparar y Hoja; los
-valores se editan con el teclado numérico, se pulsa **Calcular** y se guardan en el teléfono.
+valores se editan con el teclado, se pulsa **Calcular** y se guardan en el teléfono. En *Relaciones de la caja*
+cada marcha se escribe con sus pares de dientes conductor:conducido (`31:41 13:46`) o con la relación directa
+(`1` para la directa); los botones **+ Marcha** y **− Marcha** cambian el número de marchas, y la reversa se deja
+vacía si la caja no la tiene. La pestaña Hoja se recalcula al escribir las rpm o el par.
 
 ## 2. Pantalla principal
 
