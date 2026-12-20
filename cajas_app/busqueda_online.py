@@ -132,13 +132,43 @@ def extraer_relaciones(texto):
     return {"marchas": marchas, "reversa": reversa, "diferencial": diferencial}
 
 
-def buscar_relaciones(marca, modelo, anio, max_resultados=12):
-    """Consulta DuckDuckGo HTML y reúne resultados con cifras etiquetadas."""
-    base = f'"{marca}" "{modelo}" {anio}'
+def _calidad_fuente(url):
+    """Clasifica el tipo de fuente; no declara verificados los datos mecánicos."""
+    host = (urlparse(url).hostname or "").lower().removeprefix("www.")
+    oficiales = (".toyota.com", ".ford.com", ".gm.com", ".chevrolet.com",
+                 ".honda.com", ".nissan-global.com", ".hyundai.com",
+                 ".kia.com", ".volkswagen.com", ".vw.com", ".stellantis.com",
+                 ".subaru.com", ".mazda.com", ".mitsubishi-motors.com")
+    tecnicas = ("media.toyota", "toyota-tech.eu", "workshop-manuals.com",
+                "manualslib.com", "carfolio.com", "automobile-catalog.com",
+                "amsoil.com", "zf.com", "aisin.com", "jatco.co.jp")
+    if any(host.endswith(d) for d in oficiales) or host in ("zf.com", "aisin.com"):
+        return "Fabricante / proveedor"
+    if any(d in host for d in tecnicas):
+        return "Documentación / base técnica"
+    return "Fuente secundaria — verificar"
+
+
+def buscar_relaciones(marca, modelo, anio=None, max_resultados=15):
+    """Busca por marca y modelo; el año refina la búsqueda cuando está disponible.
+
+    Los resultados son propuestas documentales, nunca datos certificados.
+    Se conserva la URL y el tipo de fuente para que el usuario pueda contrastarlos.
+    """
+    marca = (marca or "").strip()
+    modelo = (modelo or "").strip()
+    anio = str(anio or "").strip()
+    if not marca or not modelo:
+        raise ValueError("Indica al menos la marca y el modelo del vehículo.")
+    base = f'"{marca}" "{modelo}"'
+    if anio:
+        base += f' "{anio}"'
     consultas = (
-        f"{base} transmission gear ratios 1st 2nd 3rd 4th 5th 6th",
-        f"{base} gearbox reverse gear ratio final drive ratio",
-        f"{base} transmission specifications workshop manual gear ratios",
+        f"{base} transmission specifications gear ratios",
+        f"{base} gearbox transmission code gear ratio final drive",
+        f"{base} workshop service manual transmission specifications",
+        f"{base} ficha técnica caja cambios relaciones transmisión",
+        f"{base} transmission gear ratios engine market",
     )
     resultados = []
     vistos = set()
@@ -171,6 +201,8 @@ def buscar_relaciones(marca, modelo, anio, max_resultados=12):
                 "titulo": item["title"].strip(),
                 "url": item["url"],
                 "fragmento": fragmento,
+                "tipo_fuente": _calidad_fuente(item["url"]),
+                "requiere_verificacion": True,
                 **valores,
             })
             if len(resultados) >= max_resultados:
