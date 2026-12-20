@@ -38,6 +38,8 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Pruebas
         run: python -m pytest -q
+      - name: Crear icono de Windows
+        run: python assets/build_icon.py
       - name: Compilar con PyInstaller
         run: pyinstaller --noconfirm --clean cajas.spec
       - name: Prueba de arranque del ejecutable
