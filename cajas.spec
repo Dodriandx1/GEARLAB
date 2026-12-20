@@ -7,6 +7,8 @@ a = Analysis(
     pathex=[],
     datas=[
         ("assets/icono.ppm", "assets"),
+        ("assets/icono.ico", "assets"),
+        ("assets/icono.png", "assets"),
         ("datos/cajas_predeterminadas.json", "datos"),
         ("web/plantilla.html", "web"),
         ("web/estilo.css", "web"),
