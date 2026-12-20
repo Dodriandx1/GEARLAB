@@ -87,8 +87,16 @@ def cargar(ruta: Path | None = None) -> dict:
                 shutil.copyfile(ruta_predeterminada(), ruta)
             except OSError:
                 ruta = ruta_predeterminada()
-    with open(ruta, encoding="utf-8") as f:
-        contenido = json.load(f)
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            contenido = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        respaldo = ruta.with_name(ruta.stem + "_respaldo.json")
+        if not respaldo.is_file():
+            raise
+        with open(respaldo, encoding="utf-8") as f:
+            contenido = json.load(f)
+        shutil.copy2(respaldo, ruta)
 
     # La identidad académica se restaura siempre desde constantes del código.
     # Los datos editables de vehículos y transmisiones no se modifican.
@@ -110,9 +118,17 @@ def cargar_predeterminados() -> dict:
 
 def guardar(datos: dict, ruta: Path | None = None) -> Path:
     ruta = ruta or ruta_usuario()
+    ruta.parent.mkdir(parents=True, exist_ok=True)
     _aplicar_identidad_academica(datos)
-    with open(ruta, "w", encoding="utf-8") as f:
-        json.dump(datos, f, ensure_ascii=False, indent=2)
+    if ruta.is_file():
+        shutil.copy2(ruta, ruta.with_name(ruta.stem + "_respaldo.json"))
+    temporal = ruta.with_name(ruta.name + ".tmp")
+    try:
+        with open(temporal, "w", encoding="utf-8") as f:
+            json.dump(datos, f, ensure_ascii=False, indent=2)
+        temporal.replace(ruta)
+    finally:
+        temporal.unlink(missing_ok=True)
     return ruta
 
 

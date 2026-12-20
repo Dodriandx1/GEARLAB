@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import sys
 import threading
 import webbrowser
 from urllib.parse import quote_plus
@@ -11,6 +12,9 @@ from tkinter import filedialog, messagebox, ttk
 
 from . import analisis, busqueda_online, datos, exportar, graficas, hoja, modelo, multilenguaje, validacion  # noqa: E402
 from .modelo import calcular, diametro_neumatico_mm, relacion_desde_pares  # noqa: E402
+
+FUENTE_UI = "DejaVu Sans" if sys.platform.startswith("linux") else FUENTE_UI
+FUENTE_MONO = "DejaVu Sans Mono" if sys.platform.startswith("linux") else FUENTE_MONO
 
 AZUL = "#101d32"
 ROJO = "#ef5b68"
@@ -160,28 +164,28 @@ class Aplicacion(tk.Tk):
             s.theme_use("clam")
         except tk.TclError:
             pass
-        s.configure(".", background=FONDO, font=("Segoe UI", 9))
+        s.configure(".", background=FONDO, font=(FUENTE_UI, 9))
         s.configure("TFrame", background=FONDO)
-        s.configure("TLabel", background=FONDO, foreground="#24364b", font=("Segoe UI", 9))
+        s.configure("TLabel", background=FONDO, foreground="#24364b", font=(FUENTE_UI, 9))
         s.configure("TLabelframe", background=FONDO, bordercolor="#d5dfeb", relief="solid")
-        s.configure("TLabelframe.Label", background=FONDO, foreground=AZUL, font=("Segoe UI", 9, "bold"))
-        s.configure("TButton", padding=(11, 7), font=("Segoe UI", 9, "bold"), background="#dce7f2", foreground="#10243b")
+        s.configure("TLabelframe.Label", background=FONDO, foreground=AZUL, font=(FUENTE_UI, 9, "bold"))
+        s.configure("TButton", padding=(11, 7), font=(FUENTE_UI, 9, "bold"), background="#dce7f2", foreground="#10243b")
         s.map("TButton", background=[("active", "#c5d8eb"), ("pressed", "#b3cbe3")])
         s.configure("TEntry", padding=(8, 7), fieldbackground="#ffffff", foreground="#14243a")
         s.configure("TCombobox", padding=(7, 6), fieldbackground="#ffffff", foreground="#14243a")
-        s.configure("TLabelframe.Label", foreground=AZUL, font=("Segoe UI", 9, "bold"))
-        s.configure("Titulo.TLabel", font=("Segoe UI", 19, "bold"), foreground="white", background=AZUL)
-        s.configure("Sub.TLabel", font=("Segoe UI", 9), foreground="#dce6f0", background=AZUL)
+        s.configure("TLabelframe.Label", foreground=AZUL, font=(FUENTE_UI, 9, "bold"))
+        s.configure("Titulo.TLabel", font=(FUENTE_UI, 19, "bold"), foreground="white", background=AZUL)
+        s.configure("Sub.TLabel", font=(FUENTE_UI, 9), foreground="#dce6f0", background=AZUL)
         s.configure("Cab.TFrame", background=AZUL)
-        s.configure("Aviso.TLabel", foreground=ROJO, font=("Segoe UI", 8, "bold"), wraplength=300)
-        s.configure("Info.TLabel", foreground="#444444", font=("Segoe UI", 8), wraplength=300)
-        s.configure("Accion.TButton", font=("Segoe UI", 9, "bold"))
+        s.configure("Aviso.TLabel", foreground=ROJO, font=(FUENTE_UI, 8, "bold"), wraplength=300)
+        s.configure("Info.TLabel", foreground="#444444", font=(FUENTE_UI, 8), wraplength=300)
+        s.configure("Accion.TButton", font=(FUENTE_UI, 9, "bold"))
         s.configure("Error.TEntry", fieldbackground="#ffd6d6")
-        s.configure("Treeview", rowheight=28, background="#ffffff", fieldbackground="#ffffff", foreground="#17263c", font=("Segoe UI", 9))
-        s.configure("Treeview.Heading", font=("Segoe UI", 9, "bold"), background="#dce7f2", foreground="#10243b")
+        s.configure("Treeview", rowheight=28, background="#ffffff", fieldbackground="#ffffff", foreground="#17263c", font=(FUENTE_UI, 9))
+        s.configure("Treeview.Heading", font=(FUENTE_UI, 9, "bold"), background="#dce7f2", foreground="#10243b")
         s.map("Treeview", background=[("selected", "#c7f3ed")], foreground=[("selected", "#10243b")])
         s.configure("TNotebook", background=FONDO, borderwidth=0)
-        s.configure("TNotebook.Tab", padding=(14, 9), font=("Segoe UI", 9, "bold"))
+        s.configure("TNotebook.Tab", padding=(14, 9), font=(FUENTE_UI, 9, "bold"))
         s.map("TNotebook.Tab", background=[("selected", "#ffffff")], foreground=[("selected", AZUL)])
 
     def _construir(self):
@@ -316,7 +320,7 @@ class Aplicacion(tk.Tk):
         t.columnconfigure(0, weight=1)
         t.rowconfigure(1, weight=1)
         ttk.Label(t, text="Tabla de relaciones de transmisión (doble clic o seleccione una fila para editar)",
-                  foreground=AZUL, font=("Segoe UI", 10, "bold")).grid(row=0, column=0, sticky="w")
+                  foreground=AZUL, font=(FUENTE_UI, 10, "bold")).grid(row=0, column=0, sticky="w")
         cols = ("marcha", "pares", "relacion", "phi", "tipo")
         self.tv_rel = ttk.Treeview(t, columns=cols, show="headings", height=10, selectmode="browse")
         for c, et, w in zip(cols, ("Marcha", "Pares de engranajes (conductor:conducido)", "Relación i",
@@ -369,16 +373,16 @@ class Aplicacion(tk.Tk):
         fila = tk.Frame(f, background=FONDO)
         fila.pack(fill="x", pady=4)
         for etq, var in (("RPM DEL MOTOR", self.v_h_rpm), ("PAR MOTOR [N·m]", self.v_h_par)):
-            tk.Label(fila, text=etq, fg="#1a1aff", bg="white", font=("Segoe UI", 9, "bold"), relief="solid",
+            tk.Label(fila, text=etq, fg="#1a1aff", bg="white", font=(FUENTE_UI, 9, "bold"), relief="solid",
                      bd=1, padx=8, pady=3).pack(side="left", padx=(12, 0))
             e = tk.Entry(fila, textvariable=var, width=9, justify="center", bg=H_AMARILLO, relief="solid", bd=1,
-                         font=("Segoe UI", 10, "bold"))
+                         font=(FUENTE_UI, 10, "bold"))
             e.pack(side="left", ipady=3)
             e.bind("<Return>", lambda _e: self.actualizar_hoja(guardar=True))
             e.bind("<FocusOut>", lambda _e: self.actualizar_hoja(guardar=True))
         ttk.Button(fila, text="Calcular hoja", style="Accion.TButton",
                    command=lambda: self.actualizar_hoja(guardar=True)).pack(side="left", padx=12)
-        self.lbl_hoja_aviso = tk.Label(fila, bg=FONDO, fg=ROJO, font=("Segoe UI", 8, "bold"))
+        self.lbl_hoja_aviso = tk.Label(fila, bg=FONDO, fg=ROJO, font=(FUENTE_UI, 8, "bold"))
         self.lbl_hoja_aviso.pack(side="left")
         cuerpo = tk.Frame(f, background=FONDO)
         cuerpo.pack(fill="x")
@@ -388,7 +392,7 @@ class Aplicacion(tk.Tk):
         self.fr_h_z.pack()
         self.btn_h_z = ttk.Button(izq, text="Aplicar dientes", command=self._aplicar_dientes_hoja)
         self.btn_h_z.pack(fill="x", pady=(4, 0))
-        self.lbl_h_z = tk.Label(izq, bg=FONDO, fg="#444444", font=("Segoe UI", 8), wraplength=170, justify="left")
+        self.lbl_h_z = tk.Label(izq, bg=FONDO, fg="#444444", font=(FUENTE_UI, 8), wraplength=170, justify="left")
         self.lbl_h_z.pack(fill="x")
         self.fr_h_caja = tk.Frame(cuerpo, background=FONDO)
         self.fr_h_caja.pack(side="left", anchor="n")
@@ -421,23 +425,23 @@ class Aplicacion(tk.Tk):
         self._banda(f, "NEUMÁTICOS")
         fila = tk.Frame(f, background=FONDO)
         fila.pack(anchor="w", padx=12, pady=4)
-        tk.Label(fila, text="Designación del neumático:", bg=FONDO, font=("Segoe UI", 9, "bold")).pack(side="left")
+        tk.Label(fila, text="Designación del neumático:", bg=FONDO, font=(FUENTE_UI, 9, "bold")).pack(side="left")
         e = tk.Entry(fila, textvariable=self.v_h_desig, width=20, bg=H_AMARILLO, relief="solid", bd=1,
-                     font=("Segoe UI", 10, "bold"), fg="#1b7a1b")
+                     font=(FUENTE_UI, 10, "bold"), fg="#1b7a1b")
         e.pack(side="left", padx=6, ipady=2)
         e.bind("<Return>", lambda _e: self._interpretar_neumatico())
         ttk.Button(fila, text="Interpretar", command=self._interpretar_neumatico).pack(side="left", padx=2)
         ttk.Button(fila, text="Aplicar al neumático de la caja", command=self._aplicar_designacion).pack(
             side="left", padx=2)
         tk.Label(fila, text="  Ejemplos: 195/70 R14 86 H  ·  6.45 S 14 4PR", bg=FONDO, fg="#666666",
-                 font=("Segoe UI", 8)).pack(side="left")
+                 font=(FUENTE_UI, 8)).pack(side="left")
         self.fr_h_desig = tk.Frame(f, background=FONDO)
         self.fr_h_desig.pack(anchor="w", padx=12, pady=4)
         self.fr_h_neu = tk.Frame(f, background=FONDO)
         self.fr_h_neu.pack(anchor="w", padx=12, pady=(4, 16))
 
     def _banda(self, padre, texto):
-        b = tk.Label(padre, text=texto, bg=H_BANDA, fg="black", font=("Segoe UI", 10, "bold"), anchor="w",
+        b = tk.Label(padre, text=texto, bg=H_BANDA, fg="black", font=(FUENTE_UI, 10, "bold"), anchor="w",
                      padx=12, pady=4, relief="raised", bd=2)
         b.pack(fill="x", pady=(12, 2), padx=4)
 
@@ -452,12 +456,12 @@ class Aplicacion(tk.Tk):
             w.destroy()
         colores = colores or [H_ROSA] * len(encabezados)
         for j, (t, c) in enumerate(zip(encabezados, colores)):
-            tk.Label(padre, text=t, bg=c, font=("Segoe UI", 9, "bold"), relief="solid", bd=1, padx=6, pady=3,
+            tk.Label(padre, text=t, bg=c, font=(FUENTE_UI, 9, "bold"), relief="solid", bd=1, padx=6, pady=3,
                      width=(anchos[j] if anchos else 0) or None).grid(row=0, column=j, sticky="nsew")
         for i, fila in enumerate(filas, 1):
             for j, v in enumerate(fila):
                 bg = "#eeeeee" if j == 0 else "white"
-                tk.Label(padre, text=v, bg=bg, font=("Segoe UI", 9, "bold" if j else "normal"), relief="solid",
+                tk.Label(padre, text=v, bg=bg, font=(FUENTE_UI, 9, "bold" if j else "normal"), relief="solid",
                          bd=1, padx=6, pady=2, highlightbackground="#e04040",
                          anchor="w" if isinstance(v, str) and j in (0, 1) and len(encabezados) > 3 else "center"
                          ).grid(row=i, column=j, sticky="nsew")
@@ -491,9 +495,9 @@ class Aplicacion(tk.Tk):
         for w in self.fr_h_z.winfo_children():
             w.destroy()
         tk.Label(self.fr_h_z, text="Piñón", bg="white", relief="solid", bd=1, width=7,
-                 font=("Segoe UI", 9, "bold")).grid(row=0, column=0, sticky="nsew")
+                 font=(FUENTE_UI, 9, "bold")).grid(row=0, column=0, sticky="nsew")
         tk.Label(self.fr_h_z, text="# de dientes", bg="white", relief="solid", bd=1, width=11,
-                 font=("Segoe UI", 9, "bold")).grid(row=0, column=1, sticky="nsew")
+                 font=(FUENTE_UI, 9, "bold")).grid(row=0, column=1, sticky="nsew")
         self.v_h_z = {}
         for i, (z, n) in enumerate(h["dientes"], 1):
             tk.Label(self.fr_h_z, text=z + (" (loco)" if z == h["loco"] else ""), bg="white", relief="solid",
@@ -502,10 +506,10 @@ class Aplicacion(tk.Tk):
             self.v_h_z[z] = v
             if h["editable"]:
                 tk.Entry(self.fr_h_z, textvariable=v, width=8, justify="center", bg=H_AMARILLO, relief="solid",
-                         bd=1, font=("Segoe UI", 10, "bold")).grid(row=i, column=1, sticky="nsew")
+                         bd=1, font=(FUENTE_UI, 10, "bold")).grid(row=i, column=1, sticky="nsew")
             else:
                 tk.Label(self.fr_h_z, text=str(n), bg=H_AMARILLO, relief="solid", bd=1,
-                         font=("Segoe UI", 10, "bold")).grid(row=i, column=1, sticky="nsew")
+                         font=(FUENTE_UI, 10, "bold")).grid(row=i, column=1, sticky="nsew")
         if h["editable"]:
             self.btn_h_z.state(["!disabled"])
             self.lbl_h_z.configure(text="Edite los dientes y pulse «Aplicar dientes»: se recalculan todas las marchas.")
@@ -595,12 +599,12 @@ class Aplicacion(tk.Tk):
             rr = hoja.radios_neumatico(d["ancho"], d["perfil"], d["rin"],
                                        float(self.v_neu["factor_estatico"].get() or hoja.FACTOR_ESTATICO),
                                        float(self.v_neu["factor_rodadura"].get() or hoja.FACTOR_DINAMICO))
-            tk.Label(self.fr_h_desig, bg=FONDO, font=("Segoe UI", 9), justify="left",
+            tk.Label(self.fr_h_desig, bg=FONDO, font=(FUENTE_UI, 9), justify="left",
                      text=f"R nominal = {rr['r_nominal']:.1f} mm   ·   R estático = {rr['r_estatico']:.3f} mm   ·   "
                           f"R dinámico = {rr['r_dinamico']:.3f} mm").grid(row=len(filas) + 1, column=0,
                                                                           columnspan=3, sticky="w", pady=(4, 0))
         else:
-            tk.Label(self.fr_h_desig, bg=FONDO, fg=ROJO, font=("Segoe UI", 8),
+            tk.Label(self.fr_h_desig, bg=FONDO, fg=ROJO, font=(FUENTE_UI, 8),
                      text="Neumático sesgado: la designación no indica la relación de aspecto; "
                           "ingrese el radio manualmente para usarlo en los cálculos.").grid(
                 row=len(filas) + 1, column=0, columnspan=3, sticky="w")
@@ -627,7 +631,7 @@ class Aplicacion(tk.Tk):
         self.nb.add(t, text="  Resultados  ")
         t.columnconfigure(0, weight=1)
         t.rowconfigure(1, weight=1)
-        self.lbl_resumen = ttk.Label(t, foreground=AZUL, font=("Segoe UI", 9, "bold"))
+        self.lbl_resumen = ttk.Label(t, foreground=AZUL, font=(FUENTE_UI, 9, "bold"))
         self.lbl_resumen.grid(row=0, column=0, sticky="w")
         cols = [str(k) for k in range(len(exportar.ENCABEZADO))]
         fr = ttk.Frame(t)
@@ -654,7 +658,7 @@ class Aplicacion(tk.Tk):
                   style="Info.TLabel", wraplength=1000).grid(row=2, column=0, sticky="w", pady=4)
         lf = ttk.LabelFrame(t, text="Detalle de la marcha seleccionada", padding=6)
         lf.grid(row=3, column=0, sticky="nsew")
-        self.txt_det = tk.Text(lf, height=12, font=("Consolas", 9), relief="flat", background="white")
+        self.txt_det = tk.Text(lf, height=12, font=(FUENTE_MONO, 9), relief="flat", background="white")
         self.txt_det.pack(fill="both", expand=True)
 
     def _tab_graficas(self):
@@ -726,7 +730,7 @@ class Aplicacion(tk.Tk):
         self.pg_comp = None
         fr = ttk.Frame(der)
         der.add(fr, weight=2)
-        self.txt_comp = tk.Text(fr, font=("Consolas", 9), wrap="none", background="white")
+        self.txt_comp = tk.Text(fr, font=(FUENTE_MONO, 9), wrap="none", background="white")
         sy = ttk.Scrollbar(fr, command=self.txt_comp.yview)
         self.txt_comp.configure(yscrollcommand=sy.set)
         sy.pack(side="right", fill="y")
@@ -761,7 +765,7 @@ class Aplicacion(tk.Tk):
         self.tv_val.tag_configure("ok", foreground=VERDE)
         self.tv_val.tag_configure("mal", foreground=ROJO)
         self.tv_val.grid(row=2, column=0, sticky="nsew")
-        self.lbl_val = ttk.Label(t, font=("Segoe UI", 10, "bold"))
+        self.lbl_val = ttk.Label(t, font=(FUENTE_UI, 10, "bold"))
         self.lbl_val.grid(row=3, column=0, sticky="w", pady=4)
         self.val_ultima = []
 
@@ -798,11 +802,11 @@ class Aplicacion(tk.Tk):
         hero = tk.Frame(t, bg=AZUL, padx=22, pady=18)
         hero.grid(row=0, column=0, sticky="ew", pady=(0, 14))
         tk.Label(hero, text="GEARLAB  /  VEHICLE DATA FINDER", bg=AZUL, fg="#55e2d0",
-                 font=("Segoe UI", 9, "bold")).pack(anchor="w")
+                 font=(FUENTE_UI, 9, "bold")).pack(anchor="w")
         tk.Label(hero, text="Busca y extrae relaciones de transmisión", bg=AZUL, fg="white",
-                 font=("Segoe UI", 20, "bold")).pack(anchor="w", pady=(5, 3))
+                 font=(FUENTE_UI, 20, "bold")).pack(anchor="w", pady=(5, 3))
         tk.Label(hero, text="Consulta fuentes públicas internacionales y detecta relaciones de cada marcha, reversa y grupo final.",
-                 bg=AZUL, fg="#c5d2e2", font=("Segoe UI", 10), wraplength=950,
+                 bg=AZUL, fg="#c5d2e2", font=(FUENTE_UI, 10), wraplength=950,
                  justify="left").pack(anchor="w")
 
         panel = ttk.LabelFrame(t, text="  IDENTIFICA EL VEHÍCULO  ", padding=14)
@@ -818,7 +822,7 @@ class Aplicacion(tk.Tk):
             ("Año (opcional)", self.busqueda_anio, "2018"),
         )):
             ttk.Label(panel, text=label.upper()).grid(row=0, column=col, sticky="w", padx=6)
-            ent = ttk.Entry(panel, textvariable=var, font=("Segoe UI", 11))
+            ent = ttk.Entry(panel, textvariable=var, font=(FUENTE_UI, 11))
             ent.grid(row=1, column=col, sticky="ew", padx=6, pady=(4, 8), ipady=5)
             ent.insert(0, "")
             ent.bind("<Return>", lambda _e: self._buscar_vehiculo_online())
@@ -856,7 +860,7 @@ class Aplicacion(tk.Tk):
         self.tv_online.configure(yscrollcommand=barra.set)
         self.tv_online.bind("<<TreeviewSelect>>", self._mostrar_detalle_online)
 
-        self.txt_detalle_online = tk.Text(resultados, height=4, wrap="word", font=("Segoe UI", 9),
+        self.txt_detalle_online = tk.Text(resultados, height=4, wrap="word", font=(FUENTE_UI, 9),
                                           bg="#f7f9fc", relief="flat")
         self.txt_detalle_online.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
         botones = ttk.Frame(t)
@@ -868,9 +872,9 @@ class Aplicacion(tk.Tk):
         aviso = tk.Frame(t, bg="#fff7e6", padx=12, pady=9)
         aviso.grid(row=4, column=0, sticky="ew", pady=(10, 0))
         tk.Label(aviso, text="CONTROL DE CALIDAD", bg="#fff7e6", fg="#8a5710",
-                 font=("Segoe UI", 9, "bold")).pack(anchor="w")
+                 font=(FUENTE_UI, 9, "bold")).pack(anchor="w")
         tk.Label(aviso, text="La búsqueda propone fuentes y extrae cifras etiquetadas. La categoría de fuente no certifica que los valores correspondan a tu motor, mercado o código de caja. Comprueba la ficha técnica original antes de importar. Nada se modifica hasta que confirmes.",
-                 bg="#fff7e6", fg="#765a32", font=("Segoe UI", 9), wraplength=1000,
+                 bg="#fff7e6", fg="#765a32", font=(FUENTE_UI, 9), wraplength=1000,
                  justify="left").pack(anchor="w", pady=(3, 0))
         self._online_resultados = []
 
@@ -1009,7 +1013,7 @@ class Aplicacion(tk.Tk):
     def _tab_ecuaciones(self):
         t = ttk.Frame(self.nb, padding=8)
         self.nb.add(t, text="  Ecuaciones / Acerca de  ")
-        txt = tk.Text(t, font=("Consolas", 9), wrap="word", background="white")
+        txt = tk.Text(t, font=(FUENTE_MONO, 9), wrap="word", background="white")
         txt.pack(fill="both", expand=True)
         p = self.datos["proyecto"]
         txt.insert("end", f"{p['titulo']}\nVersión {p.get('version', '1.0')}\n{p.get('institucion', '')}\n"
@@ -1618,7 +1622,7 @@ class Aplicacion(tk.Tk):
         d, f = self._dialogo("Curva de torque del motor")
         ttk.Label(f, text="Un punto por línea:  rpm ; torque [N·m]\n(menos de 2 puntos = torque constante)").pack(
             anchor="w")
-        txt = tk.Text(f, width=30, height=14, font=("Consolas", 10))
+        txt = tk.Text(f, width=30, height=14, font=(FUENTE_MONO, 10))
         txt.pack(fill="both", expand=True, pady=4)
         txt.insert("end", "\n".join(f"{a:g} ; {b:g}" for a, b in m.get("curva_torque") or []))
         real = tk.BooleanVar(value=m.get("curva_es_real", False))
@@ -1667,11 +1671,11 @@ class Aplicacion(tk.Tk):
             vars_[clave] = tk.StringVar(value=str(dic.get(clave, "")))
             ttk.Entry(f, textvariable=vars_[clave], width=60).grid(row=k, column=1, sticky="ew", pady=1)
         ttk.Label(f, text="Fuente técnica (documento y páginas)").grid(row=10, column=0, sticky="nw")
-        t_fuente = tk.Text(f, width=60, height=3, font=("Segoe UI", 9))
+        t_fuente = tk.Text(f, width=60, height=3, font=(FUENTE_UI, 9))
         t_fuente.grid(row=10, column=1, sticky="ew", pady=2)
         t_fuente.insert("end", c.get("fuente", ""))
         ttk.Label(f, text="Supuestos (uno por línea)").grid(row=11, column=0, sticky="nw")
-        t_sup = tk.Text(f, width=60, height=6, font=("Segoe UI", 9))
+        t_sup = tk.Text(f, width=60, height=6, font=(FUENTE_UI, 9))
         t_sup.grid(row=11, column=1, sticky="ew", pady=2)
         t_sup.insert("end", "\n".join(c.get("supuestos", [])))
         ejemplo = tk.BooleanVar(value=c.get("datos_ejemplo", False))

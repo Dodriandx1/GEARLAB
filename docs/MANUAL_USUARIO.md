@@ -2,8 +2,7 @@
 
 ## 1. Inicio
 
-Abra `AnalisisCajasCambios.exe` con doble clic; no necesita instalar nada. La primera vez se crea,
-junto al ejecutable, el archivo `cajas_usuario.json`, donde se guardan sus cambios.
+Abra `AnalisisCajasCambios.exe` con doble clic; no necesita instalar nada. Los cambios se guardan en la carpeta de datos del usuario: `%LOCALAPPDATA%\\GEARLAB` en Windows o `~/.local/share/gearlab` en Linux (o la ruta indicada por `XDG_DATA_HOME`). Las versiones nuevas migran automáticamente el archivo de datos antiguo.
 
 > Si Windows SmartScreen muestra un aviso, pulse **Más información → Ejecutar de todas formas**.
 
