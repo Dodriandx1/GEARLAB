@@ -55,3 +55,19 @@ jobs:
         with:
           name: AnalisisCajasCambios-Windows
           path: entrega
+      - name: Publicar descarga directa en Releases
+        if: success() && github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-latest
+          name: Descargar para Windows
+          body: |
+            Versión más reciente del software de análisis de relaciones de transmisión.
+
+            Descarga `AnalisisCajasCambios.exe` y ejecútalo en Windows. No requiere instalar Python.
+          files: |
+            entrega/AnalisisCajasCambios.exe
+            entrega/MANUAL_USUARIO.md
+            entrega/matlab/**
+          overwrite_files: true
+          make_latest: true
