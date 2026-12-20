@@ -962,11 +962,8 @@ class Aplicacion(tk.Tk):
         caja.setdefault("supuestos", [])
         if nota not in caja["supuestos"]:
             caja["supuestos"].append(nota)
-        completo = (all(n in marchas for n in range(1, len(caja["marchas"]) + 1))
-                    and diferencial is not None and reversa is not None
-                    and aplicadas == len(caja["marchas"]))
-        if completo:
-            caja["datos_ejemplo"] = False
+        # Importar una propuesta no equivale a verificarla: conserva la marca de datos de ejemplo
+        # hasta que el usuario contraste motor, mercado y código de transmisión con la fuente primaria.
         try:
             datos.guardar(self.datos)
         except OSError as exc:
