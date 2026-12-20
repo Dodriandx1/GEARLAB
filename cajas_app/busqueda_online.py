@@ -109,14 +109,14 @@ def extraer_relaciones(texto):
     """Devuelve solo relaciones etiquetadas; evita inferir valores por posición."""
     texto = re.sub(r"\s+", " ", texto or "").replace(",", ".")
     patrones = {
-        1: r"(?:1st|first|1(?:st)?\s+gear|gear\s*1)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
-        2: r"(?:2nd|second|2(?:nd)?\s+gear|gear\s*2)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
-        3: r"(?:3rd|third|3(?:rd)?\s+gear|gear\s*3)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
-        4: r"(?:4th|fourth|4(?:th)?\s+gear|gear\s*4)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
-        5: r"(?:5th|fifth|5(?:th)?\s+gear|gear\s*5)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
-        6: r"(?:6th|sixth|6(?:th)?\s+gear|gear\s*6)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
-        7: r"(?:7th|seventh|7(?:th)?\s+gear|gear\s*7)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
-        8: r"(?:8th|eighth|8(?:th)?\s+gear|gear\s*8)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        1: r"(?:1st|first|1(?:st)?\s+gear|gear\s*1|1[.ªa]?\s*marcha|primera\s+marcha)\s*(?:gear|marcha)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        2: r"(?:2nd|second|2(?:nd)?\s+gear|gear\s*2|2[.ªa]?\s*marcha|segunda\s+marcha)\s*(?:gear|marcha)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        3: r"(?:3rd|third|3(?:rd)?\s+gear|gear\s*3|3[.ªa]?\s*marcha|tercera\s+marcha)\s*(?:gear|marcha)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        4: r"(?:4th|fourth|4(?:th)?\s+gear|gear\s*4|4[.ªa]?\s*marcha|cuarta\s+marcha)\s*(?:gear|marcha)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        5: r"(?:5th|fifth|5(?:th)?\s+gear|gear\s*5|5[.ªa]?\s*marcha|quinta\s+marcha)\s*(?:gear|marcha)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        6: r"(?:6th|sixth|6(?:th)?\s+gear|gear\s*6|6[.ªa]?\s*marcha|sexta\s+marcha)\s*(?:gear|marcha)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        7: r"(?:7th|seventh|7(?:th)?\s+gear|gear\s*7|7[.ªa]?\s*marcha|séptima\s+marcha|septima\s+marcha)\s*(?:gear|marcha)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        8: r"(?:8th|eighth|8(?:th)?\s+gear|gear\s*8|8[.ªa]?\s*marcha|octava\s+marcha)\s*(?:gear|marcha)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
     }
     marchas = {}
     for numero, patron in patrones.items():
@@ -125,9 +125,9 @@ def extraer_relaciones(texto):
             valor = float(m.group(1))
             if 0.2 <= valor <= 15:
                 marchas[numero] = valor
-    m = re.search(r"(?:reverse|revers(?:e|a)|reverse gear|R\s*gear)\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})", texto, re.I)
+    m = re.search(r"(?:reverse|revers(?:e|a)|reverse gear|R\s*gear|marcha\s+atr[aá]s)\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})", texto, re.I)
     reversa = float(m.group(1)) if m and 0.2 <= float(m.group(1)) <= 15 else None
-    m = re.search(r"(?:final\s+drive|differential|axle\s+ratio|drive\s+ratio)\s*(?:ratio)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})", texto, re.I)
+    m = re.search(r"(?:final\s+drive|differential|axle\s+ratio|drive\s+ratio|relaci[oó]n\s+(?:del\s+)?diferencial|grupo\s+final)\s*(?:ratio)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})", texto, re.I)
     diferencial = float(m.group(1)) if m and 0.2 <= float(m.group(1)) <= 15 else None
     return {"marchas": marchas, "reversa": reversa, "diferencial": diferencial}
 
