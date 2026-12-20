@@ -27,7 +27,7 @@ requires = ["numpy"]
 
 [tool.briefcase.app.gearlab_movil.android]
 requires = ["toga-android~=0.6.0"]
-base_theme = "Theme.MaterialComponents.Light.DarkActionBar"
+base_theme = "Theme.Material3.DayNight"
 build_gradle_dependencies = [
     "com.google.android.material:material:1.12.0",
     "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0",
