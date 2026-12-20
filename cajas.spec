@@ -6,6 +6,7 @@ a = Analysis(
     ["app.py"],
     pathex=[],
     datas=[
+        ("assets/icono.ppm", "assets"),
         ("datos/cajas_predeterminadas.json", "datos"),
         ("web/plantilla.html", "web"),
         ("web/estilo.css", "web"),
@@ -26,6 +27,7 @@ exe = EXE(
     a.datas,
     [],
     name="AnalisisCajasCambios",
+    icon="assets/icono.ico",
     debug=False,
     strip=False,
     upx=False,
