@@ -16,8 +16,16 @@ grep -E "MainActivity|python\.std|AndroidRuntime|Chaquopy|chaquopy|briefcase|Bri
 echo "----- Fin del registro -----"
 # Capturas reducidas en base64 para poder verlas desde el registro del trabajo.
 for f in "$OUT"/*.png; do
-  convert "$f" -resize 270x -quality 70 jpg:- 2>/dev/null | base64 -w0 > "$f.b64" && \
-    { echo "CAPTURA $(basename "$f") $(cat "$f.b64")"; rm "$f.b64"; }
+  B64=$(python3 - "$f" <<'PY'
+import base64, io, sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB")
+im.thumbnail((360, 800))
+buf = io.BytesIO(); im.save(buf, "JPEG", quality=70)
+print(base64.b64encode(buf.getvalue()).decode())
+PY
+)
+  echo "CAPTURA $(basename "$f") $B64"
 done
 if ! adb shell pidof "$PKG" >/dev/null; then
   echo "La app se cerró durante la prueba."

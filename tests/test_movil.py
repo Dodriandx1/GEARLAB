@@ -15,8 +15,8 @@ def app(tmp_path, monkeypatch):
 
 
 def test_arranca_con_resultados(app):
-    assert [t.text for t in app.pestanas.content] == ["Caja", "Resultados", "Gráficas", "Comparar", "Hoja",
-                                                     "Acerca de"]
+    assert [t.text for t in app.pestanas.content] == ["Caja", "Resultados", "Gráficas", "Comparar", "Hoja"]
+    assert len(app.pestanas.content) <= 5          # límite de pestañas de Android
     assert len(app.tabla_res.data) == 7           # 6 marchas + reversa de la Caja 1
     assert app.tabla_res.data[0].i_caja == "4.6799"
 

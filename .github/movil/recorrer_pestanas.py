@@ -33,7 +33,7 @@ def tocar(texto):
 
 
 captura("01_caja")
-for k, pestana in enumerate(["Resultados", "Gráficas", "Comparar", "Hoja", "Acerca de"], start=2):
+for k, pestana in enumerate(["Resultados", "Gráficas", "Comparar", "Hoja"], start=2):
     ok = tocar(pestana)
     time.sleep(6)
     captura(f"{k:02d}_{pestana.split()[0].lower()}")

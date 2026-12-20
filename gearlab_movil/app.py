@@ -78,7 +78,6 @@ class GearlabMovil(toga.App):
                 ("Gráficas", self._pestana_graficas()),
                 ("Comparar", self._pestana_comparar()),
                 ("Hoja", self._pestana_hoja()),
-                ("Acerca de", self._pestana_acerca()),
             ],
             on_select=self._al_cambiar_pestana,
             style=Pack(flex=1),
@@ -138,7 +137,9 @@ class GearlabMovil(toga.App):
             toga.Button("Restablecer caja", on_press=self._restablecer, style=Pack(flex=1)),
         ))
         caja.add(toga.Label("Los valores se guardan en el teléfono al calcular.",
-                            style=Pack(font_size=9, margin_bottom=24)))
+                            style=Pack(font_size=9, margin_bottom=12)))
+        # Android admite como máximo 5 pestañas: «Acerca de» va al final de esta.
+        caja.add(_titulo("Acerca de"), self._pestana_acerca())
         return toga.ScrollContainer(content=caja, horizontal=False)
 
     def _pestana_resultados(self):
@@ -193,7 +194,7 @@ class GearlabMovil(toga.App):
     def _pestana_acerca(self):
         p = self.datos["proyecto"]
         textos = [
-            (p.get("titulo", "GEARLAB"), 15, "bold"),
+            (p.get("titulo", "GEARLAB"), 12, "bold"),
             (f"Autor: {', '.join(p.get('autores', []))}", 11, "normal"),
             (f"Institución: {p.get('institucion', '')}", 11, "normal"),
             (f"Curso: {p.get('curso', '')}", 11, "normal"),
@@ -204,10 +205,11 @@ class GearlabMovil(toga.App):
             ("Velocidad: v = 0.377 · r · n / i_total  ·  Hoja: Vv = 2π · R_din · n · 6×10⁻⁵ / i_total", 10, "normal"),
             ("Torque en la rueda: T = T_motor · i_total · η_caja · η_dif", 10, "normal"),
         ]
-        caja = toga.Box(style=Pack(direction=COLUMN, margin=16))
+        caja = toga.Box(style=Pack(direction=COLUMN, margin_bottom=24))
         for texto, tam, peso in textos:
-            caja.add(toga.Label(texto, style=Pack(font_size=tam, font_weight=peso, margin_bottom=6)))
-        return toga.ScrollContainer(content=caja, horizontal=False)
+            if texto:
+                caja.add(toga.Label(texto, style=Pack(font_size=tam, font_weight=peso, margin_bottom=6)))
+        return caja
 
     # ----------------------------------------------------------- acciones
     def _al_cambiar_pestana(self, widget, **kw):
