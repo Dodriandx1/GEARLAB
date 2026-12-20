@@ -19,7 +19,10 @@ a = Analysis(
         ("matlab/validar_cajas.m", "matlab"),
     ],
     hiddenimports=["matplotlib.backends.backend_tkagg", "matplotlib.backends.backend_pdf", "PIL._tkinter_finder"],
-    excludes=["pyz = PYZ(a.pure)
+    excludes=["PyQt5", "PySide6", "PyQt6", "IPython", "pandas", "scipy"],
+    noarchive=False,
+)
+pyz = PYZ(a.pure)
 
 if sys.platform == "darwin":
     # macOS: aplicación en carpeta empaquetada como GEARLAB.app (formato nativo de Mac).

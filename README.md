@@ -7,9 +7,13 @@
 ![MATLAB / Octave](https://img.shields.io/badge/MATLAB%20%2F%20Octave-validaci%C3%B3n-0076A8)
 ![Windows](https://img.shields.io/badge/Windows-.exe-0078D6?logo=windows&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-binario-FCC624?logo=linux&logoColor=black)
+![macOS](https://img.shields.io/badge/macOS-.app-000000?logo=apple&logoColor=white)
+![Android / iOS](https://img.shields.io/badge/Android%20%2F%20iOS-app%20web-34A853?logo=android&logoColor=white)
 
 [![Descargar para Windows](https://img.shields.io/badge/⬇_DESCARGAR-Windows-2ea44f?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest)
+[![Descargar para macOS](https://img.shields.io/badge/⬇_DESCARGAR-macOS-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest)
 [![Descargar para Linux](https://img.shields.io/badge/⬇_DESCARGAR-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest)
+[![Abrir la aplicación web](https://img.shields.io/badge/▶_ABRIR-App_web_(celular_y_tablet)-34A853?style=for-the-badge&logo=googlechrome&logoColor=white)](https://dodriandx1.github.io/GEARLAB/)
 
 Aplicación de escritorio para **calcular, graficar y comparar tres cajas de cambios automotrices**:
 relaciones de transmisión, régimen del motor, velocidad del vehículo, multiplicación del torque y
@@ -29,17 +33,37 @@ transmisión de cajas de cambios** (Sistemas Automotrices 5-EIA-X, II-GYE-2026).
 
 ## Contenido
 
-1. [Lenguajes y tecnologías](#lenguajes-y-tecnologías)
-2. [Funciones principales](#funciones-principales)
-3. [Capturas de pantalla](#capturas-de-pantalla)
-4. [Modelo matemático](#modelo-matemático)
-5. [Las tres cajas de cambios](#las-tres-cajas-de-cambios)
-6. [Validación de los cálculos](#validación-de-los-cálculos)
-7. [Exportación de resultados](#exportación-de-resultados)
-8. [Cómo usarlo](#cómo-usarlo)
-9. [Estructura del proyecto](#estructura-del-proyecto)
-10. [Estado y pendientes](#estado-y-pendientes)
-11. [Autor](#autor)
+1. [Plataformas](#plataformas)
+2. [Lenguajes y tecnologías](#lenguajes-y-tecnologías)
+3. [Funciones principales](#funciones-principales)
+4. [Capturas de pantalla](#capturas-de-pantalla)
+5. [Modelo matemático](#modelo-matemático)
+6. [Las tres cajas de cambios](#las-tres-cajas-de-cambios)
+7. [Validación de los cálculos](#validación-de-los-cálculos)
+8. [Exportación de resultados](#exportación-de-resultados)
+9. [Cómo usarlo](#cómo-usarlo)
+10. [Estructura del proyecto](#estructura-del-proyecto)
+11. [Estado y pendientes](#estado-y-pendientes)
+12. [Autor](#autor)
+
+---
+
+## Plataformas
+
+| Sistema | Cómo se usa | Archivo |
+|---|---|---|
+| **Windows 10/11** | Programa de escritorio completo, doble clic | `AnalisisCajasCambios.exe` |
+| **macOS 11 o posterior** | Programa de escritorio completo (`GEARLAB.app`) | `GEARLAB-macOS-arm64.zip` (Apple Silicon) · `GEARLAB-macOS-x86_64.zip` (Intel) |
+| **Linux** (Ubuntu, Debian, Fedora…) | Programa de escritorio completo | `GEARLAB-Linux.tar.gz` |
+| **Android, iPhone, iPad y tablets** | Aplicación web instalable: se abre en el navegador y se agrega a la pantalla de inicio; funciona sin Internet después de la primera vez | [https://dodriandx1.github.io/GEARLAB/](https://dodriandx1.github.io/GEARLAB/) o `GEARLAB-Web.zip` |
+| **Cualquier sistema con Python 3.10+** | Desde el código fuente: `pip install -r requirements.txt` y `python app.py` | — |
+
+Las versiones de escritorio tienen todas las funciones (hoja de cálculo, validación, exportación a Excel/PDF,
+MATLAB/Octave). La aplicación web, pensada para el celular, calcula, grafica y compara las tres cajas con el
+modelo en JavaScript y recuerda los valores editados en el propio dispositivo.
+
+Cada versión se compila en su propio sistema operativo con GitHub Actions, se prueban los cálculos y
+se comprueba que el programa abre antes de publicarlo.
 
 ---
 
@@ -57,7 +81,8 @@ mismos datos y se comprueban entre sí.
 Además:
 
 - **JSON** guarda los datos de las cajas, así que se editan sin tocar el código.
-- **GitHub Actions** compila versiones nativas para Windows y Linux y comprueba su arranque.
+- **GitHub Actions** compila versiones nativas para Windows, macOS y Linux, comprueba su arranque y
+  publica la aplicación web en GitHub Pages.
 - **pytest** ejecuta las pruebas automáticas, que comparan Python con JavaScript y con Octave.
 
 ---
@@ -321,8 +346,34 @@ El manual de usuario completo está en [docs/MANUAL_USUARIO.md](docs/MANUAL_USUA
 
 El binario se compila en Ubuntu 22.04 para favorecer la compatibilidad con distribuciones Linux actuales basadas en glibc.
 
+### Usuario final (macOS)
+1. Descarga el `.zip` de [Releases](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest):
+   `GEARLAB-macOS-arm64.zip` para Mac con chip Apple (M1 o posterior) o `GEARLAB-macOS-x86_64.zip` para Mac con Intel
+   (menú  → *Acerca de este Mac* indica cuál tienes).
+2. Descomprime y arrastra **GEARLAB.app** a la carpeta *Aplicaciones*.
+3. La app no está firmada con un certificado de Apple. La primera vez, haz **clic derecho → Abrir → Abrir**.
+   Si macOS dice que «está dañada» o no deja abrirla, ve a *Ajustes del Sistema → Privacidad y seguridad* y pulsa
+   **Abrir igualmente**.
+4. Los datos se guardan en `~/Library/Application Support/GEARLAB`.
+
+### Celular y tablet (Android, iPhone, iPad)
+1. Abre **[https://dodriandx1.github.io/GEARLAB/](https://dodriandx1.github.io/GEARLAB/)** en el navegador del teléfono.
+2. Instálala como aplicación:
+   - **Android (Chrome)**: menú ⋮ → *Instalar aplicación* (o *Agregar a pantalla principal*).
+   - **iPhone / iPad (Safari)**: botón *Compartir* → *Agregar a pantalla de inicio*.
+3. Se abre a pantalla completa con el icono de GEARLAB y, tras la primera carga, funciona sin Internet.
+   Los valores que cambies se guardan en el dispositivo; *Restablecer valores exportados* vuelve a los originales.
+
+Sin conexión a la web también se puede usar `GEARLAB-Web.zip`: descomprímelo en un PC y sírvelo con
+`python -m http.server -d carpeta`, o abre `index.html` directamente (sin modo sin conexión).
+
 ### Generar el ejecutable en un PC propio
-En Windows, con Python 3.10 o superior, ejecuta `build_windows.bat`. En Linux, instala `python3-tk` y `python3-venv`, concede permisos con `chmod +x build_linux.sh` y ejecuta `./build_linux.sh`. Ambos scripts instalan dependencias, ejecutan las pruebas y generan el binario nativo en `dist`.
+- **Windows** (Python 3.10 o superior): `build_windows.bat`.
+- **Linux**: instala `python3-tk` y `python3-venv`, luego `chmod +x build_linux.sh` y `./build_linux.sh`.
+- **macOS** (Python de python.org o `brew install python-tk`): `chmod +x build_macos.sh` y `./build_macos.sh`.
+- **Aplicación web**: `python construir_web.py sitio` genera la carpeta lista para publicar.
+
+Los scripts de escritorio instalan dependencias, ejecutan las pruebas y generan el programa nativo en `dist`.
 
 ---
 
@@ -332,7 +383,9 @@ En Windows, con Python 3.10 o superior, ejecuta `build_windows.bat`. En Linux, i
 |---|---|
 | `app.py` | Punto de entrada de la aplicación |
 | `cajas_app/` | Código Python: modelo matemático, interfaz, gráficas, análisis, validación y exportación |
-| `web/` | Reporte interactivo en JavaScript, HTML y CSS |
+| `web/` | Reporte interactivo y aplicación web en JavaScript, HTML y CSS |
+| `construir_web.py` | Genera la aplicación web instalable (Android, iPhone, iPad) |
+| `build_windows.bat`, `build_linux.sh`, `build_macos.sh` | Compilación del programa nativo en cada sistema |
 | `matlab/` | Validación en MATLAB / GNU Octave |
 | `datos/` | Datos de las tres cajas (JSON editable) |
 | `tests/` | Pruebas automáticas |
@@ -352,7 +405,7 @@ En Windows, con Python 3.10 o superior, ejecuta `build_windows.bat`. En Linux, i
 - [x] Tema claro, oscuro o del sistema, y adaptación a pantalla dividida.
 - [x] Reporte interactivo adaptado a teléfonos y tabletas.
 - [ ] Extracción automática de relaciones desde la web (próximamente).
-- [ ] Aplicación nativa para Android/iOS (por ahora se usa el reporte web en el navegador del móvil).
+- [x] Versiones para Windows, macOS y Linux, y aplicación web instalable en Android, iPhone y iPad.
 - [ ] Cargar los datos reales de las cajas N.º 2 (laboratorio) y N.º 3 (manual de servicio).
 - [ ] Probar ambos binarios en equipos Windows y Linux distintos a los de desarrollo.
 - [ ] Informe técnico en PDF y video demostrativo.
