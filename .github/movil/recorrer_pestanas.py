@@ -33,6 +33,15 @@ def buscar(texto):
     return None
 
 
+def alto_contenido():
+    """Alto del área de la app (android:id/content): con adjustResize se encoge al abrir el teclado."""
+    for nodo in nodos():
+        if nodo.get("resource-id") == "android:id/content":
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", nodo.get("bounds")))
+            return y2 - y1
+    return None
+
+
 def tocar(texto):
     caja = buscar(texto)
     if caja:
@@ -44,7 +53,7 @@ def tocar(texto):
 captura("01_caja")
 
 # Editar la 1.ª marcha: con el teclado abierto la barra de pestañas no debe subir.
-barra_antes = buscar("Hoja")
+alto_antes = alto_contenido()
 if tocar("31:41 13:46"):
     time.sleep(2)
     adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
@@ -53,11 +62,11 @@ if tocar("31:41 13:46"):
     adb("shell", "input", "text", "31:41%s13:50")
     time.sleep(2)
     captura("01b_editando")
-    barra_con_teclado = buscar("Hoja")
-    print("Barra de pestañas antes:", barra_antes, "con teclado:", barra_con_teclado)
-    if barra_antes and barra_con_teclado and barra_con_teclado[1] < barra_antes[1] - 50:
-        print("ERROR: la barra de pestañas subió con el teclado")
-        sys.exit(1)
+    alto_teclado = alto_contenido()
+    print("Alto de la app sin teclado:", alto_antes, "con teclado:", alto_teclado)
+    fallo_barra = bool(alto_antes and alto_teclado and alto_teclado < alto_antes - 50)
+    if fallo_barra:
+        print("ERROR: la ventana se encogió con el teclado (la barra de pestañas sube)")
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(1)
     for _ in range(12):
@@ -74,3 +83,6 @@ for k, pestana in enumerate(["Resultados", "Gráficas", "Comparar", "Hoja"], sta
     time.sleep(6)
     captura(f"{k:02d}_{pestana.split()[0].lower()}")
     print(pestana, "tocada" if ok else "no encontrada")
+
+if "fallo_barra" in globals() and fallo_barra:
+    sys.exit(1)
