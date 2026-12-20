@@ -69,3 +69,17 @@ def test_ruta_usuario_migra_datos_antiguos(monkeypatch, tmp_path):
     assert nueva.is_file()
     assert json.loads(nueva.read_text(encoding="utf-8"))["cajas"] == []
     assert antigua.is_file()
+
+
+def test_guardar_crea_respaldo_y_recupera_json_danado(tmp_path):
+    ruta = tmp_path / "cajas_usuario.json"
+    datos.guardar({"proyecto": {"titulo": "Versión uno"}, "cajas": []}, ruta)
+    datos.guardar({"proyecto": {"titulo": "Versión dos"}, "cajas": []}, ruta)
+    respaldo = ruta.with_name("cajas_usuario_respaldo.json")
+    assert json.loads(respaldo.read_text(encoding="utf-8"))["proyecto"]["titulo"] == "Versión uno"
+
+    ruta.write_text("{ JSON incompleto", encoding="utf-8")
+    recuperado = datos.cargar(ruta)
+
+    assert recuperado["proyecto"]["titulo"] == "Versión uno"
+    assert json.loads(ruta.read_text(encoding="utf-8"))["proyecto"]["titulo"] == "Versión uno"
