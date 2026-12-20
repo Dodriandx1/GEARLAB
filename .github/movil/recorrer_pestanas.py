@@ -33,12 +33,19 @@ def buscar(texto):
     return None
 
 
-def alto_contenido():
-    """Alto del área de la app (android:id/content): con adjustResize se encoge al abrir el teclado."""
-    for nodo in nodos():
-        if nodo.get("resource-id") == "android:id/content":
-            x1, y1, x2, y2 = map(int, re.findall(r"\d+", nodo.get("bounds")))
-            return y2 - y1
+def tam_pantalla():
+    m = re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size", text=True).stdout)
+    return (int(m.group(1)), int(m.group(2))) if m else (1080, 1920)
+
+
+def borde_teclado():
+    """Coordenada y superior del teclado en pantalla (None si no se puede leer)."""
+    texto = adb("shell", "dumpsys", "window", "windows", text=True).stdout
+    for bloque in texto.split("Window #"):
+        if "InputMethod" in bloque.split("\n")[0]:
+            m = re.search(r"(?:mFrame|frame)=\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bloque)
+            if m and int(m.group(4)) > int(m.group(2)):
+                return int(m.group(2))
     return None
 
 
@@ -53,7 +60,7 @@ def tocar(texto):
 captura("01_caja")
 
 # Editar la 1.ª marcha: con el teclado abierto la barra de pestañas no debe subir.
-alto_antes = alto_contenido()
+ANCHO, ALTO = tam_pantalla()
 if tocar("31:41 13:46"):
     time.sleep(2)
     adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
@@ -62,18 +69,20 @@ if tocar("31:41 13:46"):
     adb("shell", "input", "text", "31:41%s13:50")
     time.sleep(2)
     captura("01b_editando")
-    alto_teclado = alto_contenido()
-    print("Alto de la app sin teclado:", alto_antes, "con teclado:", alto_teclado)
-    fallo_barra = bool(alto_antes and alto_teclado and alto_teclado < alto_antes - 50)
+    teclado, barra = borde_teclado(), buscar("Hoja")
+    print("Borde superior del teclado:", teclado, "· barra de pestañas:", barra)
+    # Con adjustResize la barra queda visible encima del teclado; con adjustPan queda debajo de él.
+    fallo_barra = bool(teclado and barra and barra[3] <= teclado + 5)
     if fallo_barra:
-        print("ERROR: la ventana se encogió con el teclado (la barra de pestañas sube)")
+        print("ERROR: la barra de pestañas subió por encima del teclado")
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(1)
     for _ in range(12):
         if tocar("Calcular"):
             print("Calcular pulsado")
             break
-        adb("shell", "input", "swipe", "500", "1500", "500", "500", "300")
+        adb("shell", "input", "swipe", str(ANCHO // 2), str(int(ALTO * 0.75)), str(ANCHO // 2),
+            str(int(ALTO * 0.3)), "300")
         time.sleep(1)
     time.sleep(4)
 else:
