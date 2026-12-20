@@ -55,6 +55,46 @@ class _ResultadosHTML(HTMLParser):
             self.actual[self.captura] += data + " "
 
 
+
+class _TextoPlanoHTML(HTMLParser):
+    """Convierte HTML en texto sin ejecutar ni conservar scripts."""
+    def __init__(self):
+        super().__init__()
+        self.partes = []
+        self.omitir = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "noscript", "svg"):
+            self.omitir += 1
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "noscript", "svg") and self.omitir:
+            self.omitir -= 1
+
+    def handle_data(self, data):
+        if not self.omitir and data.strip():
+            self.partes.append(data.strip())
+
+    def texto(self):
+        return re.sub(r"\\s+", " ", " ".join(self.partes))
+
+
+def _leer_pagina_publica(url):
+    """Lee una página HTML pública con límites de tiempo y tamaño."""
+    try:
+        req = Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; GearLab/1.0)"})
+        with urlopen(req, timeout=5) as respuesta:
+            tipo = respuesta.headers.get("Content-Type", "").lower()
+            if "html" not in tipo:
+                return ""
+            html = respuesta.read(1_200_000).decode("utf-8", errors="replace")
+        parser = _TextoPlanoHTML()
+        parser.feed(html)
+        return parser.texto()
+    except Exception:
+        return ""
+
+
 def _url_resultado(href):
     if not href:
         return ""
@@ -105,7 +145,7 @@ def buscar_relaciones(marca, modelo, anio, max_resultados=12):
     for consulta in consultas:
         url = "https://html.duckduckgo.com/html/?" + urlencode({"q": consulta})
         req = Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; GearLab/1.0)"})
-        with urlopen(req, timeout=15) as respuesta:
+        with urlopen(req, timeout=12) as respuesta:
             html = respuesta.read().decode("utf-8", errors="replace")
         parser = _ResultadosHTML()
         parser.feed(html)
@@ -113,12 +153,24 @@ def buscar_relaciones(marca, modelo, anio, max_resultados=12):
             if not item["url"] or item["url"] in vistos:
                 continue
             vistos.add(item["url"])
-            texto = (item["title"] + " " + item["snippet"]).strip()
-            valores = extraer_relaciones(texto)
+            texto_base = (item["title"] + " " + item["snippet"]).strip()
+            valores = extraer_relaciones(texto_base)
+            pagina = _leer_pagina_publica(item["url"]) if len(resultados) < 8 else ""
+            valores_pagina = extraer_relaciones(pagina)
+            for clave in ("marchas", "reversa", "diferencial"):
+                if valores_pagina[clave]:
+                    if clave == "marchas":
+                        valores[clave].update(valores_pagina[clave])
+                    else:
+                        valores[clave] = valores_pagina[clave]
+            fragmento = item["snippet"].strip()
+            if pagina and (valores_pagina["marchas"] or valores_pagina["reversa"] is not None
+                           or valores_pagina["diferencial"] is not None):
+                fragmento = pagina[:1800]
             resultados.append({
                 "titulo": item["title"].strip(),
                 "url": item["url"],
-                "fragmento": item["snippet"].strip(),
+                "fragmento": fragmento,
                 **valores,
             })
             if len(resultados) >= max_resultados:
