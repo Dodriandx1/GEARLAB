@@ -83,7 +83,7 @@ def _leer_pagina_publica(url):
     """Lee una página HTML pública con límites de tiempo y tamaño."""
     try:
         req = Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; GearLab/1.0)"})
-        with urlopen(req, timeout=5) as respuesta:
+        with urlopen(req, timeout=4) as respuesta:
             tipo = respuesta.headers.get("Content-Type", "").lower()
             if "html" not in tipo:
                 return ""
@@ -164,18 +164,16 @@ def buscar_relaciones(marca, modelo, anio=None, max_resultados=15):
     if anio:
         base += f' "{anio}"'
     consultas = (
-        f"{base} transmission specifications gear ratios",
-        f"{base} gearbox transmission code gear ratio final drive",
-        f"{base} workshop service manual transmission specifications",
-        f"{base} ficha técnica caja cambios relaciones transmisión",
-        f"{base} transmission gear ratios engine market",
+        f"{base} transmission specifications gear ratios final drive",
+        f"{base} gearbox transmission code workshop service manual",
+        f"{base} ficha técnica caja cambios relaciones transmisión motor mercado",
     )
     resultados = []
     vistos = set()
     for consulta in consultas:
         url = "https://html.duckduckgo.com/html/?" + urlencode({"q": consulta})
         req = Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; GearLab/1.0)"})
-        with urlopen(req, timeout=12) as respuesta:
+        with urlopen(req, timeout=8) as respuesta:
             html = respuesta.read().decode("utf-8", errors="replace")
         parser = _ResultadosHTML()
         parser.feed(html)
@@ -185,7 +183,7 @@ def buscar_relaciones(marca, modelo, anio=None, max_resultados=15):
             vistos.add(item["url"])
             texto_base = (item["title"] + " " + item["snippet"]).strip()
             valores = extraer_relaciones(texto_base)
-            pagina = _leer_pagina_publica(item["url"]) if len(resultados) < 8 else ""
+            pagina = _leer_pagina_publica(item["url"]) if len(resultados) < 5 else ""
             valores_pagina = extraer_relaciones(pagina)
             for clave in ("marchas", "reversa", "diferencial"):
                 if valores_pagina[clave]:
@@ -207,5 +205,4 @@ def buscar_relaciones(marca, modelo, anio=None, max_resultados=15):
             })
             if len(resultados) >= max_resultados:
                 return resultados
-        time.sleep(0.25)
     return resultados
