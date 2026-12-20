@@ -234,7 +234,7 @@ class GearlabMovil(toga.App):
     # ---------------------------------------------------------- pestañas
     def _pestana_caja(self):
         # Encabezado con las cifras clave de la caja elegida.
-        self.lbl_cab_nombre = toga.Label("", style=Pack(font_size=10, color="#a9bfd8", background_color=AZUL,
+        self.lbl_cab_nombre = toga.Label("", style=Pack(font_size=11, color="#7fe3d6", background_color=AZUL,
                                                         margin=(0, 16, 10, 16)))
         indicadores, self.kpi = [], []
         for _ in range(3):
@@ -242,11 +242,8 @@ class GearlabMovil(toga.App):
             indicadores.append(caja_i)
             self.kpi.append((valor, texto))
         cabecera = toga.Box(children=[
-            toga.Label("GEARLAB", style=Pack(font_weight="bold", font_size=22, color="#ffffff",
-                                             background_color=AZUL, margin=(16, 16, 0, 16))),
-            toga.Label("Análisis de relaciones de transmisión", style=Pack(font_size=11, color="#7fe3d6",
-                                                                           background_color=AZUL,
-                                                                           margin=(0, 16, 4, 16))),
+            toga.Label("Análisis de relaciones\nde transmisión", style=Pack(
+                font_weight="bold", font_size=19, color="#ffffff", background_color=AZUL, margin=(16, 16, 4, 16))),
             self.lbl_cab_nombre,
             toga.Box(children=indicadores, style=Pack(direction=ROW, background_color=AZUL,
                                                       margin=(0, 13, 16, 13))),
