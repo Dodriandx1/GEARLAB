@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import threading
 import webbrowser
 from urllib.parse import quote_plus
 import tkinter as tk
@@ -14,7 +15,7 @@ matplotlib.use("TkAgg")
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
 
-from . import analisis, datos, exportar, graficas, hoja, modelo, multilenguaje, validacion  # noqa: E402
+from . import analisis, busqueda_online, datos, exportar, graficas, hoja, modelo, multilenguaje, validacion  # noqa: E402
 from .modelo import calcular, diametro_neumatico_mm, relacion_desde_pares  # noqa: E402
 
 AZUL = "#101d32"
@@ -760,67 +761,222 @@ class Aplicacion(tk.Tk):
             self._icono_app = None
 
     def _tab_busqueda_online(self):
-        t = ttk.Frame(self.nb, padding=22)
-        self.nb.add(t, text='  Buscar vehículo online  ')
+        t = ttk.Frame(self.nb, padding=18)
+        self.nb.add(t, text="  Buscar vehículo online  ")
         t.columnconfigure(0, weight=1)
-        hero = tk.Frame(t, bg='#101d32', padx=24, pady=22)
-        hero.grid(row=0, column=0, sticky='ew', pady=(0, 18))
-        tk.Label(hero, text='GEARLAB  /  VEHICLE DATA FINDER', bg='#101d32', fg='#55e2d0', font=('Segoe UI', 9, 'bold')).pack(anchor='w')
-        tk.Label(hero, text='Encuentra la transmisión de tu vehículo', bg='#101d32', fg='#ffffff', font=('Segoe UI', 21, 'bold')).pack(anchor='w', pady=(7, 3))
-        tk.Label(hero, text='Búsqueda internacional por marca, modelo y año. Consulta relaciones de caja, reversa, diferencial y documentación técnica.', bg='#101d32', fg='#c5d2e2', font=('Segoe UI', 10), wraplength=850, justify='left').pack(anchor='w')
-        panel = ttk.LabelFrame(t, text='  IDENTIFICA EL VEHÍCULO  ', padding=18)
-        panel.grid(row=1, column=0, sticky='ew', pady=(0, 14))
-        for col in range(3): panel.columnconfigure(col, weight=1)
-        self.busqueda_marca, self.busqueda_modelo, self.busqueda_anio = tk.StringVar(), tk.StringVar(), tk.StringVar()
-        for col, (label, var, hint) in enumerate((('Marca', self.busqueda_marca, 'Ej. Toyota'), ('Modelo', self.busqueda_modelo, 'Ej. Corolla'), ('Año', self.busqueda_anio, 'Ej. 2018'))):
-            tk.Label(panel, text=label.upper(), bg=FONDO, fg='#52657b', font=('Segoe UI', 8, 'bold')).grid(row=0, column=col, sticky='w', padx=7)
-            ent = ttk.Entry(panel, textvariable=var, font=('Segoe UI', 12))
-            ent.grid(row=1, column=col, sticky='ew', padx=7, pady=(5, 3), ipady=7)
-            ent.bind('<Return>', lambda _e: self._buscar_vehiculo_online())
+        t.rowconfigure(2, weight=1)
+
+        hero = tk.Frame(t, bg=AZUL, padx=22, pady=18)
+        hero.grid(row=0, column=0, sticky="ew", pady=(0, 14))
+        tk.Label(hero, text="GEARLAB  /  VEHICLE DATA FINDER", bg=AZUL, fg="#55e2d0",
+                 font=("Segoe UI", 9, "bold")).pack(anchor="w")
+        tk.Label(hero, text="Busca y extrae relaciones de transmisión", bg=AZUL, fg="white",
+                 font=("Segoe UI", 20, "bold")).pack(anchor="w", pady=(5, 3))
+        tk.Label(hero, text="Consulta fuentes públicas internacionales y detecta relaciones de cada marcha, reversa y grupo final.",
+                 bg=AZUL, fg="#c5d2e2", font=("Segoe UI", 10), wraplength=950,
+                 justify="left").pack(anchor="w")
+
+        panel = ttk.LabelFrame(t, text="  IDENTIFICA EL VEHÍCULO  ", padding=14)
+        panel.grid(row=1, column=0, sticky="ew", pady=(0, 12))
+        for col in range(3):
+            panel.columnconfigure(col, weight=1)
+        self.busqueda_marca = tk.StringVar()
+        self.busqueda_modelo = tk.StringVar()
+        self.busqueda_anio = tk.StringVar()
+        for col, (label, var, ejemplo) in enumerate((
+            ("Marca", self.busqueda_marca, "Toyota"),
+            ("Modelo", self.busqueda_modelo, "Corolla"),
+            ("Año", self.busqueda_anio, "2018"),
+        )):
+            ttk.Label(panel, text=label.upper()).grid(row=0, column=col, sticky="w", padx=6)
+            ent = ttk.Entry(panel, textvariable=var, font=("Segoe UI", 11))
+            ent.grid(row=1, column=col, sticky="ew", padx=6, pady=(4, 8), ipady=5)
+            ent.insert(0, "")
+            ent.bind("<Return>", lambda _e: self._buscar_vehiculo_online())
         acciones = ttk.Frame(panel)
-        acciones.grid(row=2, column=0, columnspan=3, sticky='ew', padx=7, pady=(14, 0))
-        ttk.Button(acciones, text='Buscar relaciones de caja y diferencial', style='Accion.TButton', command=self._buscar_vehiculo_online).pack(side='left', padx=(0, 8))
-        ttk.Button(acciones, text='Buscar manuales y fichas técnicas', command=lambda: self._buscar_vehiculo_online('manual')).pack(side='left')
-        fuentes = ttk.LabelFrame(t, text='  BUSCADORES INTERNACIONALES  ', padding=16)
-        fuentes.grid(row=2, column=0, sticky='ew', pady=(0, 14))
-        fuentes.columnconfigure(0, weight=1)
-        ttk.Label(fuentes, text='Abre la búsqueda preparada en el buscador que prefieras. Comprueba que coincidan motor, versión, mercado y código de caja.', style='Info.TLabel', wraplength=900).grid(row=0, column=0, columnspan=3, sticky='w', pady=(0, 12))
-        ttk.Button(fuentes, text='Google', command=lambda: self._abrir_busqueda('google')).grid(row=1, column=0, sticky='ew', padx=4)
-        ttk.Button(fuentes, text='Bing', command=lambda: self._abrir_busqueda('bing')).grid(row=1, column=1, sticky='ew', padx=4)
-        ttk.Button(fuentes, text='DuckDuckGo', command=lambda: self._abrir_busqueda('duck')).grid(row=1, column=2, sticky='ew', padx=4)
-        aviso = tk.Frame(t, bg='#fff7e6', padx=14, pady=12)
-        aviso.grid(row=3, column=0, sticky='ew')
-        tk.Label(aviso, text='VERIFICACIÓN TÉCNICA', bg='#fff7e6', fg='#8a5710', font=('Segoe UI', 9, 'bold')).pack(anchor='w')
-        tk.Label(aviso, text='Los buscadores muestran documentación pública, no una base oficial única de relaciones. Confirma el código de transmisión antes de guardar cifras. No se presentarán estimaciones como datos de fábrica.', bg='#fff7e6', fg='#765a32', font=('Segoe UI', 9), wraplength=950, justify='left').pack(anchor='w', pady=(4, 0))
+        acciones.grid(row=2, column=0, columnspan=3, sticky="ew", padx=6)
+        self.btn_buscar_online = ttk.Button(
+            acciones, text="Buscar y extraer relaciones", style="Accion.TButton",
+            command=self._buscar_vehiculo_online)
+        self.btn_buscar_online.pack(side="left", padx=(0, 8))
+        ttk.Button(acciones, text="Buscar manuales técnicos",
+                   command=lambda: self._buscar_vehiculo_online("manual")).pack(side="left")
+        self.lbl_busqueda_estado = ttk.Label(panel, text="Listo para consultar fuentes internacionales.",
+                                             style="Info.TLabel")
+        self.lbl_busqueda_estado.grid(row=3, column=0, columnspan=3, sticky="w", padx=6, pady=(9, 0))
+
+        resultados = ttk.LabelFrame(t, text="  RESULTADOS ENCONTRADOS  ", padding=10)
+        resultados.grid(row=2, column=0, sticky="nsew", pady=(0, 10))
+        resultados.columnconfigure(0, weight=1)
+        resultados.rowconfigure(0, weight=1)
+        cols = ("fuente", "marchas", "reversa", "diferencial")
+        self.tv_online = ttk.Treeview(resultados, columns=cols, show="headings", height=9,
+                                      selectmode="browse")
+        for col, titulo, ancho in (
+            ("fuente", "Fuente / documento", 360),
+            ("marchas", "Relaciones detectadas", 260),
+            ("reversa", "Reversa", 90),
+            ("diferencial", "Diferencial", 110),
+        ):
+            self.tv_online.heading(col, text=titulo)
+            self.tv_online.column(col, width=ancho, anchor="w" if col == "fuente" else "center")
+        self.tv_online.grid(row=0, column=0, sticky="nsew")
+        barra = ttk.Scrollbar(resultados, orient="vertical", command=self.tv_online.yview)
+        barra.grid(row=0, column=1, sticky="ns")
+        self.tv_online.configure(yscrollcommand=barra.set)
+        self.tv_online.bind("<<TreeviewSelect>>", self._mostrar_detalle_online)
+
+        self.txt_detalle_online = tk.Text(resultados, height=4, wrap="word", font=("Segoe UI", 9),
+                                          bg="#f7f9fc", relief="flat")
+        self.txt_detalle_online.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        botones = ttk.Frame(t)
+        botones.grid(row=3, column=0, sticky="ew")
+        ttk.Button(botones, text="Abrir fuente original", command=self._abrir_fuente_online).pack(side="left")
+        ttk.Button(botones, text="Aplicar datos a la caja seleccionada…",
+                   style="Accion.TButton", command=self._aplicar_resultado_online).pack(side="left", padx=8)
+
+        aviso = tk.Frame(t, bg="#fff7e6", padx=12, pady=9)
+        aviso.grid(row=4, column=0, sticky="ew", pady=(10, 0))
+        tk.Label(aviso, text="CONTROL DE CALIDAD", bg="#fff7e6", fg="#8a5710",
+                 font=("Segoe UI", 9, "bold")).pack(anchor="w")
+        tk.Label(aviso, text="La búsqueda extrae cifras etiquetadas en los fragmentos públicos; no garantiza que cada fuente corresponda al mismo motor, mercado o código de caja. Abre la fuente y verifica los datos. Nada se modifica hasta que pulses «Aplicar» y confirmes.",
+                 bg="#fff7e6", fg="#765a32", font=("Segoe UI", 9), wraplength=1000,
+                 justify="left").pack(anchor="w", pady=(3, 0))
+        self._online_resultados = []
 
     def _datos_busqueda(self):
-        marca, modelo_veh, anio = self.busqueda_marca.get().strip(), self.busqueda_modelo.get().strip(), self.busqueda_anio.get().strip()
+        marca = self.busqueda_marca.get().strip()
+        modelo_veh = self.busqueda_modelo.get().strip()
+        anio = self.busqueda_anio.get().strip()
         if not marca or not modelo_veh or not anio:
-            messagebox.showwarning('Faltan datos', 'Escribe la marca, el modelo y el año del vehículo.')
+            messagebox.showwarning("Faltan datos", "Escribe la marca, el modelo y el año del vehículo.")
             return None
         if not anio.isdigit() or len(anio) != 4:
-            messagebox.showwarning('Año no válido', 'Escribe el año con cuatro dígitos, por ejemplo 2018.')
+            messagebox.showwarning("Año no válido", "Escribe el año con cuatro dígitos, por ejemplo 2018.")
             return None
         return marca, modelo_veh, anio
 
-    def _buscar_vehiculo_online(self, tipo='relaciones'):
+    def _buscar_vehiculo_online(self, tipo="relaciones"):
         datos_busqueda = self._datos_busqueda()
-        if not datos_busqueda: return
+        if not datos_busqueda:
+            return
         marca, modelo_veh, anio = datos_busqueda
-        base = f'"{marca}" "{modelo_veh}" {anio}'
-        if tipo == 'manual':
-            consulta = f'{base} workshop service manual transmission gearbox specifications gear ratios final drive'
-        else:
-            consulta = f'{base} transmission gear ratios 1st 2nd 3rd 4th 5th reverse final drive ratio specifications'
-        self._consulta_online = consulta
-        webbrowser.open('https://www.google.com/search?q=' + quote_plus(consulta))
+        if tipo == "manual":
+            consulta = f'"{marca}" "{modelo_veh}" {anio} workshop service manual transmission gear ratios final drive'
+            webbrowser.open("https://www.google.com/search?q=" + quote_plus(consulta))
+            return
+        self.tv_online.delete(*self.tv_online.get_children())
+        self.txt_detalle_online.delete("1.0", "end")
+        self._online_resultados = []
+        self.btn_buscar_online.configure(state="disabled")
+        self.lbl_busqueda_estado.configure(text="Consultando fuentes internacionales…")
+        def tarea():
+            try:
+                resultados = busqueda_online.buscar_relaciones(marca, modelo_veh, anio)
+                error = None
+            except Exception as exc:
+                resultados, error = [], str(exc)
+            self.after(0, lambda: self._mostrar_resultados_online(resultados, error))
+        threading.Thread(target=tarea, daemon=True).start()
 
-    def _abrir_busqueda(self, motor):
-        if not getattr(self, '_consulta_online', ''):
-            self._buscar_vehiculo_online()
-            if not getattr(self, '_consulta_online', ''): return
-        urls = {'google': 'https://www.google.com/search?q=', 'bing': 'https://www.bing.com/search?q=', 'duck': 'https://html.duckduckgo.com/html/?q='}
-        webbrowser.open(urls[motor] + quote_plus(self._consulta_online))
+    def _mostrar_resultados_online(self, resultados, error):
+        self.btn_buscar_online.configure(state="normal")
+        if error:
+            self.lbl_busqueda_estado.configure(text=f"No se pudo completar la búsqueda: {error}")
+            return
+        self._online_resultados = resultados
+        for i, item in enumerate(resultados):
+            marchas = ", ".join(f"{n}ª: {v:g}" for n, v in sorted(item["marchas"].items())) or "Sin cifras etiquetadas"
+            self.tv_online.insert("", "end", iid=str(i), values=(
+                item["titulo"][:90], marchas,
+                f'{item["reversa"]:g}' if item["reversa"] is not None else "—",
+                f'{item["diferencial"]:g}' if item["diferencial"] is not None else "—"))
+        detectados = sum(bool(x["marchas"] or x["reversa"] is not None or x["diferencial"] is not None)
+                         for x in resultados)
+        self.lbl_busqueda_estado.configure(
+            text=f"{len(resultados)} fuentes encontradas · {detectados} con cifras identificadas. Selecciona una fuente para revisar.")
+        if not resultados:
+            self.txt_detalle_online.insert("end", "No se encontraron resultados en el buscador. Prueba con el código de transmisión, motor o nombre de mercado.")
+        elif not detectados:
+            self.txt_detalle_online.insert("end", "Se encontraron fuentes, pero sus fragmentos no contienen relaciones claramente etiquetadas. Abre los documentos para revisar las tablas originales.")
+
+    def _resultado_online_seleccionado(self):
+        seleccion = self.tv_online.selection()
+        if not seleccion:
+            messagebox.showinfo("Resultados", "Selecciona primero una fuente.")
+            return None
+        return self._online_resultados[int(seleccion[0])]
+
+    def _mostrar_detalle_online(self, _evento=None):
+        item = self._resultado_online_seleccionado()
+        if not item:
+            return
+        self.txt_detalle_online.delete("1.0", "end")
+        self.txt_detalle_online.insert("end", item["fragmento"] + "\n\nFuente: " + item["url"])
+
+    def _abrir_fuente_online(self):
+        item = self._resultado_online_seleccionado()
+        if item:
+            webbrowser.open(item["url"])
+
+    def _aplicar_resultado_online(self):
+        item = self._resultado_online_seleccionado()
+        if not item:
+            return
+        marchas = item["marchas"]
+        reversa = item["reversa"]
+        diferencial = item["diferencial"]
+        if not marchas and reversa is None and diferencial is None:
+            messagebox.showwarning("Sin relaciones", "Esta fuente no contiene cifras etiquetadas que se puedan aplicar.")
+            return
+        resumen = ", ".join(f"{n}ª={v:g}" for n, v in sorted(marchas.items()))
+        resumen += f" · Reversa={reversa:g}" if reversa is not None else ""
+        resumen += f" · Diferencial={diferencial:g}" if diferencial is not None else ""
+        if not messagebox.askyesno(
+            "Confirmar importación",
+            f"Se aplicarán los datos detectados a «{self.caja['nombre']}»:\n\n{resumen}\n\n"
+            f"Fuente: {item['titulo']}\n\n¿Deseas continuar?"):
+            return
+        caja = self.caja
+        aplicadas = 0
+        for numero, relacion in marchas.items():
+            indice = numero - 1
+            if indice < len(caja["marchas"]):
+                caja["marchas"][indice]["pares"] = []
+                caja["marchas"][indice]["relacion"] = round(relacion, 6)
+                aplicadas += 1
+        if reversa is not None and caja.get("reversa") is not None:
+            caja["reversa"]["pares"] = []
+            caja["reversa"]["relacion"] = round(reversa, 6)
+        if diferencial is not None:
+            caja["diferencial"]["pares"] = []
+            caja["diferencial"]["relacion"] = round(diferencial, 6)
+        vehiculo = caja.setdefault("vehiculo", {})
+        vehiculo.update({"marca": self.busqueda_marca.get().strip(),
+                         "modelo": self.busqueda_modelo.get().strip(),
+                         "anio": self.busqueda_anio.get().strip()})
+        caja["fuente"] = f"{item['titulo']} — {item['url']}"
+        nota = "Importado desde fragmento de búsqueda web; verificar manual original, motor, mercado y código de transmisión."
+        caja.setdefault("supuestos", [])
+        if nota not in caja["supuestos"]:
+            caja["supuestos"].append(nota)
+        completo = (len(marchas) >= len(caja["marchas"]) and diferencial is not None
+                    and reversa is not None and aplicadas == len(caja["marchas"]))
+        if completo:
+            caja["datos_ejemplo"] = False
+        try:
+            datos.guardar(self.datos)
+        except OSError as exc:
+            messagebox.showerror("Guardar datos", f"No se pudo guardar la importación: {exc}")
+            return
+        self.cargar_caja(self.idx)
+        self._llenar_relaciones()
+        self.calcular(silencioso=True)
+        self.dibujar_grafica()
+        self.estado.set(f"Se importaron {aplicadas} relaciones de marcha desde la fuente seleccionada.")
+        messagebox.showinfo("Importación aplicada",
+                            f"Datos guardados en {self.caja['nombre']}.\n"
+                            "Verifica el documento original antes de utilizar los resultados en un informe.")
 
     def _tab_ecuaciones(self):
         t = ttk.Frame(self.nb, padding=8)
