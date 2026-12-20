@@ -70,8 +70,8 @@ def test_importa_relaciones_desde_csv(tmp_path):
 
     archivo = tmp_path / "relaciones.csv"
     archivo.write_text(
-        "Marcha,Relación\\n1st gear,3.545\\n2nd gear,1.904\\n"
-        "Reverse,3.250\\nFinal drive ratio,4.100\\n",
+        "Marcha,Relación\n1st gear,3.545\n2nd gear,1.904\n"
+        "Reverse,3.250\nFinal drive ratio,4.100\n",
         encoding="utf-8",
     )
     resultado = extraer(archivo)
