@@ -12,6 +12,20 @@ from .modelo import CurvaTorque, Parametros, radio_rodadura_m, relacion_desde_pa
 NOMBRE_PREDETERMINADO = "cajas_predeterminadas.json"
 NOMBRE_USUARIO = "cajas_usuario.json"
 
+# Identidad académica fija: no se edita desde la interfaz ni desde los JSON.
+IDENTIDAD_ACADEMICA = {
+    "institucion": "UIDE",
+    "curso": "Sistemas Automotrices 5-EIA-X — II-GYE-2026",
+    "autores": ["LUIS ADRIAN PEÑAFIEL FAJARDO"],
+    "docente": "ING ERASMO ISRAEL GARCIA OCHOA",
+}
+
+
+def _aplicar_identidad_academica(contenido: dict) -> dict:
+    proyecto = contenido.setdefault("proyecto", {})
+    proyecto.update(copy.deepcopy(IDENTIDAD_ACADEMICA))
+    return contenido
+
 
 def carpeta_recursos() -> Path:
     """Carpeta de recursos (dentro del ejecutable si está empaquetado)."""
@@ -19,6 +33,14 @@ def carpeta_recursos() -> Path:
     if base:
         return Path(base) / "datos"
     return Path(__file__).resolve().parent.parent / "datos"
+
+
+def carpeta_assets() -> Path:
+    """Carpeta de iconos incluida junto al paquete de recursos."""
+    base = getattr(sys, "_MEIPASS", None)
+    if base:
+        return Path(base) / "assets"
+    return Path(__file__).resolve().parent.parent / "assets"
 
 
 def carpeta_usuario() -> Path:
@@ -55,17 +77,9 @@ def cargar(ruta: Path | None = None) -> dict:
     with open(ruta, encoding="utf-8") as f:
         contenido = json.load(f)
 
-    # Migra la identificación académica sin tocar las cajas ni sus parámetros.
-    proyecto = contenido.setdefault("proyecto", {})
-    pred = cargar_predeterminados().get("proyecto", {})
-    if proyecto.get("institucion") != "UIDE":
-        proyecto["curso"] = proyecto.get("curso") or proyecto.get("institucion") or pred.get("curso", "")
-        proyecto["institucion"] = "UIDE"
-    if not proyecto.get("autores") or any("editar" in a.lower() for a in proyecto["autores"]):
-        proyecto["autores"] = pred.get("autores", [])
-    if not proyecto.get("docente"):
-        proyecto["docente"] = pred.get("docente", "")
-    return contenido
+    # La identidad académica se restaura siempre desde constantes del código.
+    # Los datos editables de vehículos y transmisiones no se modifican.
+    return _aplicar_identidad_academica(contenido)
 
 
 def _version(ruta: Path) -> int:
@@ -83,6 +97,7 @@ def cargar_predeterminados() -> dict:
 
 def guardar(datos: dict, ruta: Path | None = None) -> Path:
     ruta = ruta or ruta_usuario()
+    _aplicar_identidad_academica(datos)
     with open(ruta, "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False, indent=2)
     return ruta
