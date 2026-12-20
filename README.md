@@ -23,10 +23,6 @@ transmisión de cajas de cambios** (Sistemas Automotrices 5-EIA-X, II-GYE-2026).
 
 ![Interfaz principal de GEARLAB](docs/capturas/01_relaciones.png)
 
-> Las imágenes de esta sección corresponden a los archivos de captura versionados en
-> `docs/capturas/`. Se actualizarán con nuevas capturas de ejecución cuando se genere la
-> siguiente compilación comprobada de Windows.
-
 ---
 
 ## Contenido
