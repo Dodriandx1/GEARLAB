@@ -17,38 +17,42 @@ class _ResultadosHTML(HTMLParser):
         super().__init__()
         self.items = []
         self.actual = None
-        self.destino = None
-        self.profundidad = 0
+        self.nivel = 0
+        self.captura = None
 
     def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        clases = attrs.get("class", "")
-        if tag == "div" and "result" in clases.split() and "results_links" in clases:
+        clases = dict(attrs).get("class", "").split()
+        if tag == "div" and "result" in clases and "results_links" in clases:
             self.actual = {"title": "", "snippet": "", "url": ""}
+            self.nivel = 1
+            return
         if self.actual is None:
             return
-        if tag == "a" and "result__a" in clases.split():
-            self.destino = "title"
-            self.actual["url"] = _url_resultado(attrs.get("href", ""))
-        elif tag in ("a", "div") and "result__snippet" in clases.split():
-            self.destino = "snippet"
-        if self.destino:
-            self.profundidad += 1
+        self.nivel += 1
+        if tag == "a" and "result__a" in clases:
+            self.captura = "title"
+            self.actual["url"] = _url_resultado(dict(attrs).get("href", ""))
+        elif "result__snippet" in clases:
+            self.captura = "snippet"
 
     def handle_endtag(self, tag):
-        if self.destino:
-            self.profundidad -= 1
-            if self.profundidad <= 0:
-                self.destino = None
-                self.profundidad = 0
-        if tag == "div" and self.actual is not None and self.destino is None:
+        if self.actual is None:
+            return
+        if tag == "a" and self.captura == "title":
+            self.captura = None
+        elif tag == "div" and self.captura == "snippet":
+            self.captura = None
+        self.nivel -= 1
+        if self.nivel <= 0:
             if self.actual.get("title") and self.actual.get("url"):
                 self.items.append(self.actual)
             self.actual = None
+            self.nivel = 0
+            self.captura = None
 
     def handle_data(self, data):
-        if self.actual is not None and self.destino:
-            self.actual[self.destino] += data.strip() + " "
+        if self.actual is not None and self.captura:
+            self.actual[self.captura] += data + " "
 
 
 def _url_resultado(href):
@@ -63,16 +67,16 @@ def _url_resultado(href):
 
 def extraer_relaciones(texto):
     """Devuelve solo relaciones etiquetadas; evita inferir valores por posición."""
-    texto = re.sub(r"\\s+", " ", texto or "").replace(",", ".")
+    texto = re.sub(r"\s+", " ", texto or "").replace(",", ".")
     patrones = {
-        1: r"(?:1st|first|1(?:st)?\\s+gear|gear\\s*1)\\s*(?:gear)?\\s*[:=\\-]?\\s*(\\d{1,2}\\.\\d{1,4})",
-        2: r"(?:2nd|second|2(?:nd)?\\s+gear|gear\\s*2)\\s*(?:gear)?\\s*[:=\\-]?\\s*(\\d{1,2}\\.\\d{1,4})",
-        3: r"(?:3rd|third|3(?:rd)?\\s+gear|gear\\s*3)\\s*(?:gear)?\\s*[:=\\-]?\\s*(\\d{1,2}\\.\\d{1,4})",
-        4: r"(?:4th|fourth|4(?:th)?\\s+gear|gear\\s*4)\\s*(?:gear)?\\s*[:=\\-]?\\s*(\\d{1,2}\\.\\d{1,4})",
-        5: r"(?:5th|fifth|5(?:th)?\\s+gear|gear\\s*5)\\s*(?:gear)?\\s*[:=\\-]?\\s*(\\d{1,2}\\.\\d{1,4})",
-        6: r"(?:6th|sixth|6(?:th)?\\s+gear|gear\\s*6)\\s*(?:gear)?\\s*[:=\\-]?\\s*(\\d{1,2}\\.\\d{1,4})",
-        7: r"(?:7th|seventh|7(?:th)?\\s+gear|gear\\s*7)\\s*(?:gear)?\\s*[:=\\-]?\\s*(\\d{1,2}\\.\\d{1,4})",
-        8: r"(?:8th|eighth|8(?:th)?\\s+gear|gear\\s*8)\\s*(?:gear)?\\s*[:=\\-]?\\s*(\\d{1,2}\\.\\d{1,4})",
+        1: r"(?:1st|first|1(?:st)?\s+gear|gear\s*1)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        2: r"(?:2nd|second|2(?:nd)?\s+gear|gear\s*2)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        3: r"(?:3rd|third|3(?:rd)?\s+gear|gear\s*3)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        4: r"(?:4th|fourth|4(?:th)?\s+gear|gear\s*4)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        5: r"(?:5th|fifth|5(?:th)?\s+gear|gear\s*5)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        6: r"(?:6th|sixth|6(?:th)?\s+gear|gear\s*6)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        7: r"(?:7th|seventh|7(?:th)?\s+gear|gear\s*7)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
+        8: r"(?:8th|eighth|8(?:th)?\s+gear|gear\s*8)\s*(?:gear)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})",
     }
     marchas = {}
     for numero, patron in patrones.items():
@@ -81,9 +85,9 @@ def extraer_relaciones(texto):
             valor = float(m.group(1))
             if 0.2 <= valor <= 15:
                 marchas[numero] = valor
-    m = re.search(r"(?:reverse|revers(?:e|a)|reverse gear|R\\s*gear)\\s*[:=\\-]?\\s*(\\d{1,2}\\.\\d{1,4})", texto, re.I)
+    m = re.search(r"(?:reverse|revers(?:e|a)|reverse gear|R\s*gear)\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})", texto, re.I)
     reversa = float(m.group(1)) if m and 0.2 <= float(m.group(1)) <= 15 else None
-    m = re.search(r"(?:final\\s+drive|differential|axle\\s+ratio|drive\\s+ratio)\\s*(?:ratio)?\\s*[:=\\-]?\\s*(\\d{1,2}\\.\\d{1,4})", texto, re.I)
+    m = re.search(r"(?:final\s+drive|differential|axle\s+ratio|drive\s+ratio)\s*(?:ratio)?\s*[:=\-]?\s*(\d{1,2}\.\d{1,4})", texto, re.I)
     diferencial = float(m.group(1)) if m and 0.2 <= float(m.group(1)) <= 15 else None
     return {"marchas": marchas, "reversa": reversa, "diferencial": diferencial}
 
