@@ -19,6 +19,9 @@ def test_arranca_con_resultados(app):
     assert len(app.pestanas.content) <= 5          # límite de pestañas de Android
     assert len(app.tabla_res.data) == 7           # 6 marchas + reversa de la Caja 1
     assert app.tabla_res.data[0].i_caja == "4.6799"
+    # Comparar y Hoja quedan calculadas desde el inicio (sin depender del cambio de pestaña).
+    assert len(app.tabla_comp.data) == 3
+    assert len(app.tabla_hoja.data) > 0
 
 
 def test_todas_las_graficas_se_dibujan(app):

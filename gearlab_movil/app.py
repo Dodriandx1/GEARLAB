@@ -35,18 +35,18 @@ CAMPOS = [
 ]
 
 GRAFICAS = [
-    "1. Relación de transmisión por marcha",
-    "2. Velocidad del vehículo vs. régimen",
-    "3. Torque en el eje motriz vs. régimen",
-    "4. Torque disponible vs. velocidad",
-    "5. Escalonamiento (dientes de sierra)",
-    "6. Velocidad máxima por marcha",
-    "7. Torque en la rueda por marcha",
+    "1. Relación por marcha",
+    "2. Velocidad vs. régimen",
+    "3. Torque eje vs. régimen",
+    "4. Torque vs. velocidad",
+    "5. Dientes de sierra",
+    "6. Velocidad máx. por marcha",
+    "7. Torque rueda por marcha",
 ]
 GRAFICAS_COMP = [
     "8a. Relaciones de transmisión",
-    "8b. Velocidad máxima por marcha",
-    "8c. Torque en la rueda por marcha",
+    "8b. Velocidad máx. por marcha",
+    "8c. Torque rueda por marcha",
     "8d. Escalonamiento φ",
     "8e. Dientes de sierra",
 ]
@@ -56,6 +56,11 @@ MARGEN = 10
 
 def _fila(*hijos, **estilo):
     return toga.Box(children=list(hijos), style=Pack(direction=ROW, margin_bottom=6, **estilo))
+
+
+def _corto(nombre, n=26):
+    """Nombre recortado para que la lista desplegable quepa en un teléfono."""
+    return nombre if len(nombre) <= n else nombre[:n - 1].rstrip() + "…"
 
 
 def _titulo(texto):
@@ -73,11 +78,11 @@ class GearlabMovil(toga.App):
 
         self.pestanas = toga.OptionContainer(
             content=[
-                ("Caja", self._pestana_caja()),
-                ("Resultados", self._pestana_resultados()),
-                ("Gráficas", self._pestana_graficas()),
-                ("Comparar", self._pestana_comparar()),
-                ("Hoja", self._pestana_hoja()),
+                ("Caja", self._pestana_caja(), toga.Icon("resources/tab_caja")),
+                ("Resultados", self._pestana_resultados(), toga.Icon("resources/tab_resultados")),
+                ("Gráficas", self._pestana_graficas(), toga.Icon("resources/tab_graficas")),
+                ("Comparar", self._pestana_comparar(), toga.Icon("resources/tab_comparar")),
+                ("Hoja", self._pestana_hoja(), toga.Icon("resources/tab_hoja")),
             ],
             on_select=self._al_cambiar_pestana,
             style=Pack(flex=1),
@@ -116,7 +121,7 @@ class GearlabMovil(toga.App):
     # ---------------------------------------------------------- pestañas
     def _pestana_caja(self):
         caja = toga.Box(style=Pack(direction=COLUMN, margin=MARGEN))
-        self.sel_caja = toga.Selection(items=[c["nombre"] for c in self.datos["cajas"]],
+        self.sel_caja = toga.Selection(items=[_corto(c["nombre"]) for c in self.datos["cajas"]],
                                        on_change=self._cambiar_caja, style=Pack(margin_bottom=6))
         self.lbl_info = toga.Label("", style=Pack(font_size=10, margin_bottom=4))
         caja.add(_titulo("Caja de cambios"), self.sel_caja, self.lbl_info)
@@ -158,7 +163,7 @@ class GearlabMovil(toga.App):
         return toga.Box(children=[self.sel_graf, self.lienzo], style=Pack(direction=COLUMN, flex=1))
 
     def _pestana_comparar(self):
-        self.modo_comunes = toga.Switch("Condiciones equivalentes (solo cambian las relaciones)",
+        self.modo_comunes = toga.Switch("Condiciones equivalentes",
                                         value=True, on_change=lambda w: self.comparar(),
                                         style=Pack(margin=(MARGEN, MARGEN, 4, MARGEN)))
         self.sel_comp = toga.Selection(items=GRAFICAS_COMP, on_change=lambda w: self._dibujar_comp(),
@@ -213,18 +218,19 @@ class GearlabMovil(toga.App):
 
     # ----------------------------------------------------------- acciones
     def _al_cambiar_pestana(self, widget, **kw):
-        actual = widget.current_tab.text if widget.current_tab else ""
+        try:
+            actual = widget.current_tab.text if widget.current_tab else ""
+        except Exception:  # noqa: BLE001 - algunos backends no exponen la pestaña aún
+            return
         if actual == "Gráficas":
             self.dibujar()
-        elif actual == "Comparar" and not self.res_comp:
-            self.comparar()
-        elif actual == "Hoja":
-            self.calcular_hoja()
+        elif actual == "Comparar":
+            self._dibujar_comp()
 
     def _cambiar_caja(self, widget, **kw):
         if widget.value is None:
             return
-        idx = [c["nombre"] for c in self.datos["cajas"]].index(widget.value)
+        idx = [_corto(c["nombre"]) for c in self.datos["cajas"]].index(widget.value)
         if idx != self.idx:
             self.idx = idx
             self._mostrar_caja()
@@ -232,8 +238,8 @@ class GearlabMovil(toga.App):
 
     def _mostrar_caja(self):
         c = self.caja
-        if self.sel_caja.value != c["nombre"]:
-            self.sel_caja.value = c["nombre"]
+        if self.sel_caja.value != _corto(c["nombre"]):
+            self.sel_caja.value = _corto(c["nombre"])
         v = c.get("vehiculo", {})
         info = " · ".join(str(x) for x in (v.get("marca"), v.get("modelo"), v.get("anio")) if x)
         if c.get("datos_ejemplo"):
@@ -277,9 +283,12 @@ class GearlabMovil(toga.App):
             self.datos["cajas"][self.idx] = c
             self._guardar()
         self.res = calcular(p)
-        self.res_comp = []
         self._llenar_resultados()
         self.dibujar()
+        # Se calculan ya todas las pestañas: en Android el evento de cambio de
+        # pestaña no es fiable para cálculos diferidos.
+        self.comparar()
+        self.calcular_hoja()
         if widget is not None:
             self.pestanas.current_tab = "Resultados"
 
