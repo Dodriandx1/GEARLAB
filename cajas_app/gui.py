@@ -10,7 +10,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from . import analisis, busqueda_online, datos, exportar, graficas, hoja, modelo, multilenguaje, validacion  # noqa: E402
+from . import analisis, busqueda_online, datos, exportar, graficas, hoja, modelo, multilenguaje, validacion, importacion_documentos  # noqa: E402
 from .modelo import calcular, diametro_neumatico_mm, relacion_desde_pares  # noqa: E402
 
 FUENTE_UI = "DejaVu Sans" if sys.platform.startswith("linux") else "Segoe UI"
@@ -1720,8 +1720,74 @@ class Aplicacion(tk.Tk):
             self.calcular(silencioso=True)
             d.destroy()
 
+        def importar_documento():
+            ruta = filedialog.askopenfilename(
+                title="Importar manual o tabla técnica",
+                filetypes=[("Documentos compatibles", "*.pdf *.xlsx *.xlsm *.csv *.txt"),
+                           ("PDF", "*.pdf"), ("Excel", "*.xlsx *.xlsm"), ("CSV", "*.csv"), ("Texto", "*.txt")])
+            if not ruta:
+                return
+            try:
+                extraido = importacion_documentos.extraer(ruta)
+            except Exception as exc:
+                messagebox.showerror("Importar documento", f"No se pudo leer el archivo:\n{exc}", parent=d)
+                return
+            datos_extraidos = extraido["datos"]
+            marchas = datos_extraidos["marchas"]
+            if not marchas and datos_extraidos["reversa"] is None and datos_extraidos["diferencial"] is None:
+                messagebox.showwarning(
+                    "No se detectaron relaciones",
+                    "El documento se pudo leer, pero no se reconocieron relaciones con etiquetas claras. "
+                    "Si es un PDF escaneado, necesitará OCR; por ahora puedes introducir los valores manualmente.",
+                    parent=d)
+                return
+            resumen = [f"{n}.ª marcha: {v:g}" for n, v in sorted(marchas.items())]
+            if datos_extraidos["reversa"] is not None:
+                resumen.append(f"Reversa: {datos_extraidos['reversa']:g}")
+            if datos_extraidos["diferencial"] is not None:
+                resumen.append(f"Diferencial: {datos_extraidos['diferencial']:g}")
+            resumen_texto = "\n".join(resumen)
+            if not messagebox.askyesno(
+                "Revisar importación",
+                f"Documento: {Path(ruta).name}\nUbicación: {extraido['ubicacion']}\n\n"
+                f"Valores detectados:\n{resumen_texto}\n\n"
+                "Solo se reemplazarán las relaciones detectadas. Los demás datos se conservarán. "
+                "¿Aplicar estos valores a la caja actual?",
+                parent=d):
+                return
+            aplicadas = 0
+            for numero, relacion in marchas.items():
+                indice = numero - 1
+                if indice < len(c["marchas"]):
+                    c["marchas"][indice]["pares"] = []
+                    c["marchas"][indice]["relacion"] = round(relacion, 6)
+                    aplicadas += 1
+            if datos_extraidos["reversa"] is not None and c.get("reversa") is not None:
+                c["reversa"]["pares"] = []
+                c["reversa"]["relacion"] = round(datos_extraidos["reversa"], 6)
+            if datos_extraidos["diferencial"] is not None:
+                c["diferencial"]["pares"] = []
+                c["diferencial"]["relacion"] = round(datos_extraidos["diferencial"], 6)
+            c["fuente"] = f"{Path(ruta).name} — {extraido['ubicacion']}"
+            c["datos_ejemplo"] = True
+            nota = "Datos extraídos automáticamente del documento; revisar contra la tabla original antes de considerarlos verificados."
+            c.setdefault("supuestos", [])
+            if nota not in c["supuestos"]:
+                c["supuestos"].append(nota)
+            t_fuente.delete("1.0", "end")
+            t_fuente.insert("end", c["fuente"])
+            ejemplo.set(True)
+            self._llenar_relaciones()
+            self.calcular(silencioso=True)
+            self.estado.set(f"Importación: {aplicadas} relaciones de marcha detectadas desde {Path(ruta).name}.")
+            messagebox.showinfo("Importación aplicada",
+                                f"Se aplicaron {aplicadas} relaciones. Los datos quedan marcados como no verificados.",
+                                parent=d)
+
+        ttk.Button(f, text="Importar manual / Excel / CSV…", command=importar_documento).grid(
+            row=13, column=1, sticky="w", pady=(6, 0))
         b = ttk.Frame(f)
-        b.grid(row=13, column=0, columnspan=2, sticky="e", pady=(6, 0))
+        b.grid(row=14, column=0, columnspan=2, sticky="e", pady=(6, 0))
         ttk.Button(b, text="Cancelar", command=d.destroy).pack(side="left", padx=4)
         ttk.Button(b, text="Aceptar", command=aceptar).pack(side="left")
 
