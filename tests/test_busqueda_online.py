@@ -53,3 +53,13 @@ def test_busqueda_exige_marca_y_modelo():
 
     with pytest.raises(ValueError):
         buscar_relaciones("Toyota", "", None)
+
+
+def test_extrae_etiquetas_en_espanol():
+    datos = extraer_relaciones(
+        "1a marcha: 3.545, segunda marcha: 1.904, tercera marcha: 1.280, "
+        "marcha atrás: 3.250, relación del diferencial: 4.100"
+    )
+    assert datos["marchas"] == {1: 3.545, 2: 1.904, 3: 1.280}
+    assert datos["reversa"] == 3.250
+    assert datos["diferencial"] == 4.100
