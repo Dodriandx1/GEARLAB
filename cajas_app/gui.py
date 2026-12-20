@@ -787,7 +787,7 @@ class Aplicacion(tk.Tk):
         for col, (label, var, ejemplo) in enumerate((
             ("Marca", self.busqueda_marca, "Toyota"),
             ("Modelo", self.busqueda_modelo, "Corolla"),
-            ("Año", self.busqueda_anio, "2018"),
+            ("Año (opcional)", self.busqueda_anio, "2018"),
         )):
             ttk.Label(panel, text=label.upper()).grid(row=0, column=col, sticky="w", padx=6)
             ent = ttk.Entry(panel, textvariable=var, font=("Segoe UI", 11))
@@ -810,12 +810,13 @@ class Aplicacion(tk.Tk):
         resultados.grid(row=2, column=0, sticky="nsew", pady=(0, 10))
         resultados.columnconfigure(0, weight=1)
         resultados.rowconfigure(0, weight=1)
-        cols = ("fuente", "marchas", "reversa", "diferencial")
+        cols = ("fuente", "tipo", "marchas", "reversa", "diferencial")
         self.tv_online = ttk.Treeview(resultados, columns=cols, show="headings", height=9,
                                       selectmode="browse")
         for col, titulo, ancho in (
-            ("fuente", "Fuente / documento", 360),
-            ("marchas", "Relaciones detectadas", 260),
+            ("fuente", "Fuente / documento", 300),
+            ("tipo", "Tipo de fuente", 190),
+            ("marchas", "Relaciones detectadas", 240),
             ("reversa", "Reversa", 90),
             ("diferencial", "Diferencial", 110),
         ):
@@ -840,7 +841,7 @@ class Aplicacion(tk.Tk):
         aviso.grid(row=4, column=0, sticky="ew", pady=(10, 0))
         tk.Label(aviso, text="CONTROL DE CALIDAD", bg="#fff7e6", fg="#8a5710",
                  font=("Segoe UI", 9, "bold")).pack(anchor="w")
-        tk.Label(aviso, text="La búsqueda extrae cifras etiquetadas en los fragmentos públicos; no garantiza que cada fuente corresponda al mismo motor, mercado o código de caja. Abre la fuente y verifica los datos. Nada se modifica hasta que pulses «Aplicar» y confirmes.",
+        tk.Label(aviso, text="La búsqueda propone fuentes y extrae cifras etiquetadas. La categoría de fuente no certifica que los valores correspondan a tu motor, mercado o código de caja. Comprueba la ficha técnica original antes de importar. Nada se modifica hasta que confirmes.",
                  bg="#fff7e6", fg="#765a32", font=("Segoe UI", 9), wraplength=1000,
                  justify="left").pack(anchor="w", pady=(3, 0))
         self._online_resultados = []
@@ -849,11 +850,11 @@ class Aplicacion(tk.Tk):
         marca = self.busqueda_marca.get().strip()
         modelo_veh = self.busqueda_modelo.get().strip()
         anio = self.busqueda_anio.get().strip()
-        if not marca or not modelo_veh or not anio:
-            messagebox.showwarning("Faltan datos", "Escribe la marca, el modelo y el año del vehículo.")
+        if not marca or not modelo_veh:
+            messagebox.showwarning("Faltan datos", "Escribe al menos la marca y el modelo del vehículo.")
             return None
-        if not anio.isdigit() or len(anio) != 4:
-            messagebox.showwarning("Año no válido", "Escribe el año con cuatro dígitos, por ejemplo 2018.")
+        if anio and (not anio.isdigit() or len(anio) != 4):
+            messagebox.showwarning("Año no válido", "El año es opcional; si lo indicas, usa cuatro dígitos.")
             return None
         return marca, modelo_veh, anio
 
@@ -889,13 +890,13 @@ class Aplicacion(tk.Tk):
         for i, item in enumerate(resultados):
             marchas = ", ".join(f"{n}ª: {v:g}" for n, v in sorted(item["marchas"].items())) or "Sin cifras etiquetadas"
             self.tv_online.insert("", "end", iid=str(i), values=(
-                item["titulo"][:90], marchas,
+                item["titulo"][:90], item.get("tipo_fuente", "Fuente secundaria — verificar"), marchas,
                 f'{item["reversa"]:g}' if item["reversa"] is not None else "—",
                 f'{item["diferencial"]:g}' if item["diferencial"] is not None else "—"))
         detectados = sum(bool(x["marchas"] or x["reversa"] is not None or x["diferencial"] is not None)
                          for x in resultados)
         self.lbl_busqueda_estado.configure(
-            text=f"{len(resultados)} fuentes encontradas · {detectados} con cifras identificadas. Selecciona una fuente para revisar.")
+            text=f"{len(resultados)} propuestas encontradas · {detectados} con cifras etiquetadas. Revisa tipo de fuente y documento original.")
         if not resultados:
             self.txt_detalle_online.insert("end", "No se encontraron resultados en el buscador. Prueba con el código de transmisión, motor o nombre de mercado.")
         elif not detectados:
