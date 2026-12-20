@@ -1,80 +1,253 @@
-# Software para el análisis de relaciones de transmisión de cajas de cambios
+# Software para el Análisis de Relaciones de Transmisión de Cajas de Cambios
 
-Aplicación de escritorio que calcula, grafica y compara tres cajas de cambios automotrices:
-relaciones de transmisión, régimen del motor, velocidad del vehículo, multiplicación del torque
-y transición entre marchas (Tarea #1 – EF, II-GYE-2026).
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES2020-F7DF1E?logo=javascript&logoColor=black)
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)
+![MATLAB / Octave](https://img.shields.io/badge/MATLAB%20%2F%20Octave-validaci%C3%B3n-0076A8)
+![Windows](https://img.shields.io/badge/Windows-.exe-0078D6?logo=windows&logoColor=white)
 
-## Arquitectura multilenguaje
+Aplicación de escritorio para **calcular, graficar y comparar tres cajas de cambios automotrices**:
+relaciones de transmisión, régimen del motor, velocidad del vehículo, multiplicación del torque y
+transición entre marchas.
 
-| Lenguaje | Carpeta | Función |
+Proyecto de la **Tarea #1 – EF: Desarrollo de un software para el análisis de relaciones de
+transmisión de cajas de cambios** (Sistemas Automotrices 5-EIA-X, II-GYE-2026).
+
+![Pantalla principal](docs/capturas/01_relaciones.png)
+
+---
+
+## Contenido
+
+1. [Lenguajes y tecnologías](#lenguajes-y-tecnologías)
+2. [Funciones principales](#funciones-principales)
+3. [Capturas de pantalla](#capturas-de-pantalla)
+4. [Modelo matemático](#modelo-matemático)
+5. [Las tres cajas de cambios](#las-tres-cajas-de-cambios)
+6. [Validación de los cálculos](#validación-de-los-cálculos)
+7. [Exportación de resultados](#exportación-de-resultados)
+8. [Cómo usarlo](#cómo-usarlo)
+9. [Estructura del proyecto](#estructura-del-proyecto)
+10. [Estado y pendientes](#estado-y-pendientes)
+
+---
+
+## Lenguajes y tecnologías
+
+El software combina **tres lenguajes**, cada uno con una función propia. Los tres trabajan con los
+mismos datos y se comprueban entre sí.
+
+| Lenguaje | Para qué se usa | Herramientas |
 |---|---|---|
-| **Python** (Tkinter, Matplotlib, NumPy) | `cajas_app/` | Motor de cálculo, interfaz gráfica de escritorio, gráficas 1–8, exportación a Excel/CSV/PNG/PDF |
-| **JavaScript / HTML / CSS** | `web/` | Reporte interactivo que se abre en el navegador, recalcula con un **modelo propio en JS** y muestra la verificación cruzada Python ↔ JavaScript |
-| **MATLAB / GNU Octave** | `matlab/` | Validación independiente de todos los cálculos (`validar_cajas.m`); la aplicación la ejecuta con el botón **Validar con MATLAB/Octave** |
+| **Python** | Motor de cálculo, interfaz gráfica de escritorio, gráficas, análisis comparativo y exportación | Tkinter (interfaz), Matplotlib (gráficas), NumPy (cálculo), openpyxl (Excel), PyInstaller (ejecutable) |
+| **JavaScript + HTML + CSS** | Reporte interactivo que se abre en el navegador. Repite los cálculos con un modelo propio escrito en JavaScript y dibuja sus propias gráficas | Sin librerías externas; funciona sin Internet |
+| **MATLAB / GNU Octave** | Validación independiente de todos los cálculos del programa | Compatible con MATLAB R2016b o posterior y GNU Octave 7 o posterior |
 
-Las tres implementaciones parten del mismo archivo de datos (`datos/*.json`) y se comparan
-automáticamente; en las pruebas el error entre ellas es menor que 10⁻¹⁰ %.
+Además:
 
-## Estructura
+- **JSON** guarda los datos de las cajas, así que se editan sin tocar el código.
+- **GitHub Actions** compila el `.exe` de Windows de forma automática y comprueba que abre.
+- **pytest** ejecuta las pruebas automáticas, que comparan Python con JavaScript y con Octave.
 
-```
-app.py                     punto de entrada
-cajas_app/
-  modelo.py                ecuaciones (1)–(11) del modelo matemático
-  datos.py                 lectura/escritura de datos de las cajas (JSON)
-  graficas.py              gráficas 1 a 8
-  analisis.py              respuestas automáticas a las 10 preguntas del análisis comparativo
-  validacion.py            cálculo analítico independiente (factor 0.377) vs. software
-  exportar.py              Excel, CSV, PNG, PDF
-  multilenguaje.py         integración con JavaScript (reporte HTML) y MATLAB/Octave
-  gui.py                   interfaz gráfica
-datos/cajas_predeterminadas.json   datos de las 3 cajas (EDITAR con los datos reales)
-web/                       modelo.js, graficas.js, app.js, estilo.css, plantilla.html
-matlab/validar_cajas.m     validación en MATLAB/Octave
-tests/                     pruebas automáticas (Python, Python↔JS, Python↔Octave)
-cajas.spec, build_windows.bat      generación del .exe con PyInstaller
-docs/MANUAL_USUARIO.md     manual breve de usuario
-```
+---
 
-## Ejecutar desde el código
+## Funciones principales
 
-```bash
-pip install -r requirements.txt
-```
+### Interfaz gráfica (sin escribir comandos)
+- Identificación del programa, institución y autores (editable con el botón **Autores…**).
+- Selector de las tres cajas de cambios.
+- Tabla de relaciones de transmisión. Se puede editar con el **número de dientes** (una o varias
+  etapas de engranajes) o con la **relación del fabricante**. También se pueden añadir o eliminar marchas.
+- Campos editables:
+  - **Motor**: régimen mínimo, máximo, de referencia y de cambio; torque máximo; curva de torque.
+  - **Neumático**: ancho, perfil, rin, factor de rodadura o radio manual.
+  - **Grupo final**: dientes piñón:corona o relación del diferencial.
+  - **Eficiencia mecánica**: de la caja y del grupo final.
+- Selector de marchas para elegir cuáles aparecen en resultados y gráficas.
+- Botones **Calcular**, **Generar gráficas**, **Comparar 3 cajas**, **Exportar resultados**,
+  **Guardar datos** y **Restaurar caja**.
+- **Recálculo automático**: al cambiar un dato se actualizan los resultados y las gráficas.
+- **Validación de datos**: los campos incorrectos se marcan en rojo y el programa explica el error.
+- Aviso visible cuando una caja tiene **datos de ejemplo** que aún no se han verificado.
+- Ventana para registrar la **fuente técnica** (documento y páginas) y los **supuestos** de cada caja.
 
-```bash
-python app.py
-```
+### Cálculos
+- Relación de cada marcha y relación total.
+- Velocidad angular del eje de salida (rpm y rad/s) y de la rueda.
+- Velocidad lineal del vehículo.
+- Torque a la salida de la caja y en el eje motriz, **teórico y con pérdidas**.
+- Fuerza de tracción en la rueda.
+- Caída de revoluciones en cada cambio de marcha.
+- Escalonamiento entre marchas, escalonamiento medio y abertura de la caja.
+- Velocidad máxima teórica en cada marcha.
+- Curva de torque real o aproximada, interpolada. Si no hay curva se usa torque constante, y el
+  programa lo indica en las gráficas.
 
-## Generar el ejecutable de Windows
+### Gráficas (generadas por el propio programa)
 
-Opción A — en un PC con Windows: doble clic en `build_windows.bat`. El ejecutable queda en
-`dist\AnalisisCajasCambios.exe` (un solo archivo, no requiere Python instalado).
+| N.º | Gráfica | Eje X | Eje Y |
+|---|---|---|---|
+| 1 | Relación de transmisión por marcha | Marcha | Relación |
+| 2 | Velocidad del vehículo en cada marcha | Régimen (rpm) | Velocidad (km/h) |
+| 3 | Torque en el eje motriz en cada marcha (teórico y con pérdidas) | Régimen (rpm) | Torque (N·m) |
+| 4 | Torque disponible en función de la velocidad, con envolvente | Velocidad (km/h) | Torque (N·m) |
+| 5 | Escalonamiento y transición entre marchas (dientes de sierra) | Velocidad (km/h) | Régimen (rpm) |
+| 6 | Velocidad máxima teórica por marcha | Marcha | Velocidad (km/h) |
+| 7 | Multiplicación del torque por marcha | Marcha | Torque (N·m) |
+| 8 | Comparación de las tres cajas (relaciones, velocidad máxima, torque, escalonamiento, dientes de sierra y resumen) | Marcha o velocidad | Relación, torque o velocidad |
 
-Opción B — automática: cada `push` a GitHub ejecuta el flujo **Compilar ejecutable de Windows**
-(`.github/workflows/build-windows.yml`), que corre las pruebas, compila el `.exe`, comprueba que
-arranca y lo publica como artefacto descargable en la pestaña *Actions* del repositorio.
+Todas tienen título, ejes con unidades, leyenda y un color fijo para cada marcha. Se pueden ampliar
+con zoom y guardar como imagen.
 
-## Pruebas
+### Análisis comparativo
+- Compara las tres cajas en **condiciones equivalentes** (mismo régimen, torque, radio, diferencial y
+  eficiencia, de modo que solo cambian las relaciones) o en las **condiciones propias** de cada vehículo.
+- Responde de forma automática, con valores numéricos, las **10 preguntas** del enunciado: mayor
+  multiplicación del torque, mayor velocidad, menor caída de rpm, escalonamiento, relaciones cortas y
+  largas, caja para carga, caja para carretera, efecto del diferencial, efecto del neumático y
+  limitaciones del modelo.
 
-```bash
-pip install -r requirements-dev.txt
-```
+---
 
-```bash
-python -m pytest -v
-```
+## Capturas de pantalla
 
-Las pruebas de JavaScript y de Octave se omiten automáticamente si Node.js u Octave no están instalados.
+### Resultados por marcha
+Tabla completa de resultados y detalle paso a paso de la marcha seleccionada.
 
-## Datos de las cajas — IMPORTANTE
+![Resultados](docs/capturas/02_resultados.png)
 
-Los valores incluidos son **de ejemplo** y la aplicación lo indica con un aviso rojo. Antes de
-presentar se deben reemplazar (desde la propia interfaz o editando el JSON) por:
+### Gráficas
+| Velocidad del vehículo vs. régimen | Torque en el eje motriz |
+|---|---|
+| ![Gráfica de velocidad](docs/capturas/03_grafica_velocidad.png) | ![Gráfica de torque](docs/capturas/04_grafica_torque.png) |
 
-1. **Caja 1**: datos y cálculos de la primera tarea.
-2. **Caja 2**: número de dientes registrado en la práctica del 11/12/2026.
-3. **Caja 3**: relaciones del manual de servicio / ficha técnica (marca, modelo, año, motor,
-   código de transmisión, documento y páginas).
+**Escalonamiento y transición entre marchas.** Muestra la caída de rpm en cada cambio.
 
-Luego desmarque «Datos de ejemplo» en *Datos y fuente de la caja…* y pulse **Guardar datos**.
+![Diagrama de dientes de sierra](docs/capturas/05_grafica_escalonamiento.png)
+
+### Comparación de las tres cajas
+Gráficas comparativas y respuestas automáticas a las preguntas del análisis.
+
+![Comparación](docs/capturas/06_comparacion.png)
+
+### Validación
+| Cálculo analítico vs. software | Validación cruzada con MATLAB/Octave |
+|---|---|
+| ![Validación analítica](docs/capturas/07_validacion.png) | ![Validación MATLAB/Octave](docs/capturas/08_validacion_matlab.png) |
+
+### Reporte interactivo (JavaScript / HTML / CSS)
+Se abre en el navegador. Permite cambiar parámetros y ver los valores al pasar el ratón por las gráficas.
+
+![Reporte web](docs/capturas/09_reporte_web.png)
+
+| Gráficas interactivas | Comparación en el reporte |
+|---|---|
+| ![Gráficas del reporte](docs/capturas/10_reporte_web_graficas.png) | ![Comparación en el reporte](docs/capturas/11_reporte_web_comparacion.png) |
+
+---
+
+## Modelo matemático
+
+| Magnitud | Ecuación |
+|---|---|
+| Relación por engranajes | i = Π (z conducido / z conductor) |
+| Relación total | i_t = i_marcha × i_diferencial |
+| Velocidad del eje de salida | n_s = n_motor / i_marcha |
+| Radio de rodadura | r = factor × (rin × 25,4 + 2 × ancho × perfil / 100) / 2 |
+| Velocidad del vehículo | v = 0,377 × r × n_motor / i_t  (km/h, con r en m) |
+| Torque a la salida de la caja | T_s = T_motor × i_marcha × η_caja |
+| Torque en el eje motriz | T_r = T_motor × i_t × η_caja × η_diferencial |
+| Fuerza de tracción | F = T_r / r |
+| Régimen tras el cambio | n₂ = n₁ × i_(k+1) / i_k |
+| Escalonamiento | φ = i_k / i_(k+1) |
+| Abertura de la caja | i_1ª / i_última |
+| Velocidad máxima por marcha | v_máx = 0,377 × r × n_máx / i_t |
+
+Los resultados **teóricos** (sin pérdidas) se muestran separados de los resultados **con pérdidas**
+(con la eficiencia mecánica).
+
+---
+
+## Las tres cajas de cambios
+
+| Caja | Procedencia | Datos |
+|---|---|---|
+| Caja N.º 1 | Primera tarea de relaciones de transmisión | Número de dientes de cada par |
+| Caja N.º 2 | Práctica de laboratorio del 11/12/2026 | Número de dientes, caja de tren fijo con marcha directa |
+| Caja N.º 3 | Vehículo comercial real | Relaciones del manual de servicio o ficha técnica |
+
+> ⚠️ **Los valores incluidos son de ejemplo.** El programa los marca en rojo. Antes de entregar hay
+> que reemplazarlos por los datos reales desde la ventana **Datos y fuente de la caja…** y la tabla de
+> relaciones, y luego desmarcar «Datos de ejemplo» y pulsar **Guardar datos**.
+
+---
+
+## Validación de los cálculos
+
+El programa se valida de tres formas:
+
+1. **Cálculo analítico independiente** (pestaña *Validación*). Para la 1.ª marcha, una intermedia y la
+   última de cada caja compara relación, velocidad de salida, velocidad del vehículo y torque con el
+   cálculo manual (factor 0,377). El criterio de aceptación es **error ≤ 1 %**.
+2. **MATLAB / GNU Octave**. Un programa aparte repite todos los cálculos y los compara con los de
+   Python: **80 de 80 valores coinciden**.
+3. **JavaScript**. El reporte web recalcula todo con su propio modelo y muestra la comparación con
+   Python. El error es del orden de 10⁻¹³ %.
+
+---
+
+## Exportación de resultados
+
+El botón **Exportar resultados…** crea la carpeta `resultados_cajas` con:
+
+- `resultados.xlsx`: parámetros, resultados por marcha, curvas, comparación, validación y análisis.
+- `resultados_caja1/2/3.csv`.
+- `analisis_comparativo.txt`.
+- `graficas/`: todas las gráficas en PNG y un PDF con todas juntas.
+- `reporte_interactivo.html`: reporte que se abre en el navegador.
+- Archivos de datos para ejecutar la validación en MATLAB/Octave.
+
+---
+
+## Cómo usarlo
+
+### Usuario final (Windows)
+1. Descargue `AnalisisCajasCambios.exe` desde la pestaña **Actions** del repositorio, en el último
+   resultado del flujo «Compilar ejecutable de Windows», artefacto **AnalisisCajasCambios-Windows**.
+2. Ábralo con doble clic. **No necesita instalar Python.**
+3. Si Windows SmartScreen muestra un aviso, pulse *Más información → Ejecutar de todas formas*.
+4. Para usar la validación con MATLAB/Octave debe tener MATLAB o GNU Octave instalado (Octave es gratuito).
+
+El manual de usuario completo está en [docs/MANUAL_USUARIO.md](docs/MANUAL_USUARIO.md).
+
+### Generar el ejecutable en un PC propio
+Con Python 3.10 o superior instalado, haga doble clic en `build_windows.bat`. El script instala las
+dependencias, ejecuta las pruebas y deja el ejecutable en la carpeta `dist`.
+
+---
+
+## Estructura del proyecto
+
+| Carpeta / archivo | Contenido |
+|---|---|
+| `app.py` | Punto de entrada de la aplicación |
+| `cajas_app/` | Código Python: modelo matemático, interfaz, gráficas, análisis, validación y exportación |
+| `web/` | Reporte interactivo en JavaScript, HTML y CSS |
+| `matlab/` | Validación en MATLAB / GNU Octave |
+| `datos/` | Datos de las tres cajas (JSON editable) |
+| `tests/` | Pruebas automáticas |
+| `docs/` | Manual de usuario y capturas |
+| `cajas.spec`, `build_windows.bat` | Generación del ejecutable de Windows |
+| `.github/workflows/` | Compilación automática del `.exe` en GitHub Actions |
+
+---
+
+## Estado y pendientes
+
+- [x] Cálculos, interfaz gráfica, gráficas 1 a 8, comparación y exportación.
+- [x] Validación analítica, con MATLAB/Octave y con JavaScript.
+- [x] Ejecutable de Windows compilado y probado de forma automática.
+- [ ] Cargar los datos reales de las cajas N.º 1, 2 y 3 con sus fuentes técnicas.
+- [ ] Probar el ejecutable en un ordenador distinto al de desarrollo.
+- [ ] Informe técnico en PDF y video demostrativo.
