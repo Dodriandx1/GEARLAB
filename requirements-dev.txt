@@ -1,3 +1,5 @@
 -r requirements.txt
 pytest>=7
 pyinstaller>=6.0
+toga-core~=0.6.0; python_version >= "3.11"
+toga-dummy~=0.6.0; python_version >= "3.11"
