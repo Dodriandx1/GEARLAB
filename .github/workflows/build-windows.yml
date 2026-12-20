@@ -94,6 +94,8 @@ jobs:
         run: |
           mkdir -p entrega
           cp dist/GEARLAB entrega/
+          cp assets/icono.png entrega/
+          cp install_linux.sh entrega/
           cp docs/MANUAL_USUARIO.md entrega/
           cat > entrega/LEEME-LINUX.txt <<'EOF'
           GEARLAB para Linux
