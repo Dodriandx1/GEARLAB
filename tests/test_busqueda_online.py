@@ -63,3 +63,29 @@ def test_extrae_etiquetas_en_espanol():
     assert datos["marchas"] == {1: 3.545, 2: 1.904, 3: 1.280}
     assert datos["reversa"] == 3.250
     assert datos["diferencial"] == 4.100
+
+
+def test_importa_relaciones_desde_csv(tmp_path):
+    from cajas_app.importacion_documentos import extraer
+
+    archivo = tmp_path / "relaciones.csv"
+    archivo.write_text(
+        "Marcha,Relación\\n1st gear,3.545\\n2nd gear,1.904\\n"
+        "Reverse,3.250\\nFinal drive ratio,4.100\\n",
+        encoding="utf-8",
+    )
+    resultado = extraer(archivo)
+    assert resultado["datos"]["marchas"] == {1: 3.545, 2: 1.904}
+    assert resultado["datos"]["reversa"] == 3.250
+    assert resultado["datos"]["diferencial"] == 4.100
+
+
+def test_importacion_no_inventa_valores_sin_etiquetas(tmp_path):
+    from cajas_app.importacion_documentos import extraer
+
+    archivo = tmp_path / "sin_datos.txt"
+    archivo.write_text("Vehicle engine 2.0L, 150 hp, six speed", encoding="utf-8")
+    resultado = extraer(archivo)
+    assert resultado["datos"]["marchas"] == {}
+    assert resultado["datos"]["reversa"] is None
+    assert resultado["datos"]["diferencial"] is None
