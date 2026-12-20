@@ -20,3 +20,36 @@ def test_acepta_etiquetas_alternativas():
     datos = extraer_relaciones("Gear 1 3.80; Gear 2 2.10; axle ratio 4.30")
     assert datos["marchas"] == {1: 3.8, 2: 2.1}
     assert datos["diferencial"] == 4.3
+
+
+
+def test_busqueda_acepta_marca_modelo_sin_anio(monkeypatch):
+    from cajas_app import busqueda_online
+
+    consultas = []
+    class Respuesta:
+        headers = {}
+        def read(self, *args):
+            return b""
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(request, timeout=0):
+        consultas.append(request.full_url)
+        return Respuesta()
+
+    monkeypatch.setattr(busqueda_online, "urlopen", fake_urlopen)
+    resultados = busqueda_online.buscar_relaciones("Toyota", "Corolla", None)
+    assert resultados == []
+    assert consultas
+    assert all("Toyota" in url and "Corolla" in url for url in consultas)
+
+
+def test_busqueda_exige_marca_y_modelo():
+    from cajas_app.busqueda_online import buscar_relaciones
+    import pytest
+
+    with pytest.raises(ValueError):
+        buscar_relaciones("Toyota", "", None)
