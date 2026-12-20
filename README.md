@@ -13,12 +13,19 @@ Aplicación de escritorio para **calcular, graficar y comparar tres cajas de cam
 relaciones de transmisión, régimen del motor, velocidad del vehículo, multiplicación del torque y
 transición entre marchas.
 
-**Autor:** [Dodriandx1](https://github.com/Dodriandx1)
+**Autor:** LUIS ADRIAN PEÑAFIEL FAJARDO  
+**Institución:** UIDE  
+**Curso:** Sistemas Automotrices 5-EIA-X — II-GYE-2026  
+**Docente:** ING ERASMO ISRAEL GARCIA OCHOA
 
 Proyecto de la **Tarea #1 – EF: Desarrollo de un software para el análisis de relaciones de
 transmisión de cajas de cambios** (Sistemas Automotrices 5-EIA-X, II-GYE-2026).
 
-![Pantalla principal](docs/capturas/01_relaciones.png)
+![Interfaz principal de GEARLAB](docs/capturas/01_relaciones.png)
+
+> Las imágenes de esta sección corresponden a los archivos de captura versionados en
+> `docs/capturas/`. Se actualizarán con nuevas capturas de ejecución cuando se genere la
+> siguiente compilación comprobada de Windows.
 
 ---
 
@@ -297,6 +304,9 @@ dependencias, ejecuta las pruebas y deja el ejecutable en la carpeta `dist`.
 
 ## Autor
 
-Desarrollado por **[Dodriandx1](https://github.com/Dodriandx1)**.
+- **Autor:** LUIS ADRIAN PEÑAFIEL FAJARDO
+- **Institución:** UIDE
+- **Curso:** Sistemas Automotrices 5-EIA-X — II-GYE-2026
+- **Docente:** ING ERASMO ISRAEL GARCIA OCHOA
 
 Repositorio: [Dodriandx1/Software-para-analisis-de-relaciones-de-transmision-de-cajas-de-cambio](https://github.com/Dodriandx1/Software-para-analisis-de-relaciones-de-transmision-de-cajas-de-cambio)
