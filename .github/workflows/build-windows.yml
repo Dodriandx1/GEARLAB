@@ -1,4 +1,4 @@
-name: Compilar ejecutable de Windows
+name: Pruebas y compilación multiplataforma
 
 on:
   push:
@@ -10,21 +10,23 @@ permissions:
 
 jobs:
   pruebas:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: Instalar GNU Octave
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends octave
-      - name: Dependencias
-        run: pip install -r requirements-dev.txt
-      - name: Pruebas (Python, JavaScript y Octave)
-        run: python -m pytest -v
+      - name: Preparar Python y Tk
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3 python3-venv python3-tk
+      - name: Entorno y dependencias
+        run: |
+          python3 -m venv .venv
+          . .venv/bin/activate
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+      - name: Pruebas
+        run: |
+          . .venv/bin/activate
+          python -m pytest -v
 
   windows:
     needs: pruebas
@@ -38,44 +40,109 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Pruebas
         run: python -m pytest -q
-      - name: Crear icono de Windows
+      - name: Crear icono
         run: python assets/build_icon.py
-      - name: Compilar con PyInstaller
+      - name: Compilar
         run: pyinstaller --noconfirm --clean cajas.spec
-      - name: Prueba de arranque del ejecutable
+      - name: Probar arranque
         shell: pwsh
         run: |
           $p = Start-Process -FilePath dist\AnalisisCajasCambios.exe -PassThru
           Start-Sleep -Seconds 20
           if ($p.HasExited) { Write-Error "El ejecutable se cerró inesperadamente (código $($p.ExitCode))"; exit 1 }
           Stop-Process -Id $p.Id
-      - name: Preparar carpeta de entrega
+      - name: Preparar entrega Windows
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path entrega | Out-Null
           Copy-Item dist\AnalisisCajasCambios.exe entrega\
           Copy-Item docs\MANUAL_USUARIO.md entrega\
-          Copy-Item -Recurse matlab entrega\matlab
           $hash = (Get-FileHash entrega\AnalisisCajasCambios.exe -Algorithm SHA256).Hash
           Set-Content -Path entrega\SHA256SUMS.txt -Value "$hash  AnalisisCajasCambios.exe"
       - uses: actions/upload-artifact@v4
         with:
-          name: AnalisisCajasCambios-Windows
+          name: GEARLAB-Windows
           path: entrega
-      - name: Publicar descarga directa en Releases
-        if: success() && github.event_name != 'pull_request'
+
+  linux:
+    needs: pruebas
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar Python y Tk
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3 python3-venv python3-tk
+      - name: Entorno y dependencias
+        run: |
+          python3 -m venv .venv
+          . .venv/bin/activate
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+      - name: Crear iconos y compilar Linux
+        run: |
+          . .venv/bin/activate
+          python assets/build_icon.py
+          pyinstaller --noconfirm --clean cajas.spec
+      - name: Probar arranque sin pantalla
+        env:
+          MPLBACKEND: Agg
+        run: |
+          timeout 20s xvfb-run -a dist/GEARLAB || code=$?
+          if [ "${code:-0}" -ne 124 ] && [ "${code:-0}" -ne 0 ]; then exit "$code"; fi
+      - name: Preparar entrega Linux
+        run: |
+          mkdir -p entrega
+          cp dist/GEARLAB entrega/
+          cp docs/MANUAL_USUARIO.md entrega/
+          cat > entrega/LEEME-LINUX.txt <<'EOF'
+          GEARLAB para Linux
+          
+          1. Extrae el archivo .tar.gz.
+          2. En la carpeta extraída, abre una terminal.
+          3. Ejecuta: chmod +x GEARLAB
+          4. Ejecuta: ./GEARLAB
+          
+          Si falta una biblioteca gráfica del sistema, instala Tk para Python 3
+          y las bibliotecas GTK/X11 indicadas por tu distribución.
+          Este binario se compiló en Ubuntu 22.04 para favorecer compatibilidad
+          con distribuciones Linux actuales basadas en glibc.
+          EOF
+          (cd entrega && sha256sum GEARLAB > SHA256SUMS.txt)
+          tar -czf GEARLAB-Linux.tar.gz -C entrega .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GEARLAB-Linux
+          path: |
+            GEARLAB-Linux.tar.gz
+            entrega/SHA256SUMS.txt
+
+  publicar:
+    if: success() && github.event_name != 'pull_request'
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+      - name: Publicar descargas
         uses: softprops/action-gh-release@v2
         with:
           tag_name: windows-latest
-          name: Descargar para Windows
+          name: Descargas GEARLAB para Windows y Linux
           body: |
-            Versión más reciente del software de análisis de relaciones de transmisión.
+            Versiones compiladas de GEARLAB.
 
-            Descarga `AnalisisCajasCambios.exe` y ejecútalo en Windows. No requiere instalar Python.
+            - Windows: descarga GEARLAB-Windows/AnalisisCajasCambios.exe.
+            - Linux: descarga GEARLAB-Linux/GEARLAB-Linux.tar.gz, extrae y ejecuta ./GEARLAB.
+
+            Los binarios se compilan por separado para cada sistema operativo.
+            Consulta SHA256SUMS.txt para verificar la integridad de la descarga.
           files: |
-            entrega/AnalisisCajasCambios.exe
-            entrega/SHA256SUMS.txt
-            entrega/MANUAL_USUARIO.md
-            entrega/matlab/**
+            release-assets/GEARLAB-Windows/AnalisisCajasCambios.exe
+            release-assets/GEARLAB-Windows/SHA256SUMS.txt
+            release-assets/GEARLAB-Windows/MANUAL_USUARIO.md
+            release-assets/GEARLAB-Linux/GEARLAB-Linux.tar.gz
+            release-assets/GEARLAB-Linux/SHA256SUMS.txt
           overwrite_files: true
           make_latest: true
