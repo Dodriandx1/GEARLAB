@@ -8,6 +8,7 @@ call .venv\Scripts\activate.bat || goto :error
 python -m pip install --upgrade pip || goto :error
 python -m pip install -r requirements-dev.txt || goto :error
 python -m pytest -q || goto :error
+python assets\build_icon.py || goto :error
 python -m PyInstaller --noconfirm --clean cajas.spec || goto :error
 echo.
 echo Ejecutable generado en: dist\AnalisisCajasCambios.exe
