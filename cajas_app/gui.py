@@ -222,7 +222,8 @@ class Aplicacion(tk.Tk):
         p = self.datos["proyecto"]
         self.lbl_titulo.configure(text=p["titulo"])
         self.lbl_autores.configure(
-            text=f"{p.get('institucion', '')}   ·   Autores: {', '.join(p.get('autores', []))}"
+            text=f"{p.get('institucion', '')}   ·   Curso: {p.get('curso', '')}"
+                 + f"   ·   Autor: {', '.join(p.get('autores', []))}"
                  + (f"   ·   Docente: {p['docente']}" if p.get("docente") else ""))
 
     def _entrada(self, padre, fila, etiqueta, var, ancho=10):
@@ -1667,8 +1668,8 @@ class Aplicacion(tk.Tk):
         d, f = self._dialogo("Identificación del programa y autores")
         f.columnconfigure(1, weight=1)
         vars_ = {}
-        for k, (clave, et) in enumerate((("titulo", "Título"), ("institucion", "Institución / curso"),
-                                         ("docente", "Docente"))):
+        for k, (clave, et) in enumerate((("titulo", "Título"), ("institucion", "Institución"),
+                                         ("curso", "Curso"), ("docente", "Docente"))):
             ttk.Label(f, text=et).grid(row=k, column=0, sticky="w")
             vars_[clave] = tk.StringVar(value=p.get(clave, ""))
             ttk.Entry(f, textvariable=vars_[clave], width=60).grid(row=k, column=1, sticky="ew", pady=1)
