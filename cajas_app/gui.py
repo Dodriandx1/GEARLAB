@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+import webbrowser
+from urllib.parse import quote_plus
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
@@ -15,10 +17,11 @@ from matplotlib.figure import Figure  # noqa: E402
 from . import analisis, datos, exportar, graficas, hoja, modelo, multilenguaje, validacion  # noqa: E402
 from .modelo import calcular, diametro_neumatico_mm, relacion_desde_pares  # noqa: E402
 
-AZUL = "#1f4e79"
-ROJO = "#b00020"
-VERDE = "#00701a"
-FONDO = "#f4f6f9"
+AZUL = "#101d32"
+ROJO = "#ef5b68"
+VERDE = "#22c58b"
+FONDO = "#edf2f8"
+ACENTO = "#14b8a6"
 
 
 # ---------------------------------------------------------------------------
@@ -140,10 +143,11 @@ class Aplicacion(tk.Tk):
         self.sel_marchas: list[tk.BooleanVar] = []
 
         p = self.datos["proyecto"]
-        self.title(f"{p['titulo']} — v{p.get('version', '1.0')}")
-        self.geometry("1400x860")
-        self.minsize(1100, 700)
+        self.title(f"GEARLAB · Análisis de transmisiones  |  v{p.get('version', '2.0')}")
+        self.geometry("1500x920")
+        self.minsize(1180, 760)
         self.configure(background=FONDO)
+        self._cargar_icono()
         self._estilos()
         self._construir()
         self.cargar_caja(0)
@@ -160,15 +164,19 @@ class Aplicacion(tk.Tk):
         s.configure(".", background=FONDO)
         s.configure("TLabelframe", background=FONDO)
         s.configure("TLabelframe.Label", foreground=AZUL, font=("Segoe UI", 9, "bold"))
-        s.configure("Titulo.TLabel", font=("Segoe UI", 16, "bold"), foreground="white", background=AZUL)
+        s.configure("Titulo.TLabel", font=("Segoe UI", 19, "bold"), foreground="white", background=AZUL)
         s.configure("Sub.TLabel", font=("Segoe UI", 9), foreground="#dce6f0", background=AZUL)
         s.configure("Cab.TFrame", background=AZUL)
         s.configure("Aviso.TLabel", foreground=ROJO, font=("Segoe UI", 8, "bold"), wraplength=300)
         s.configure("Info.TLabel", foreground="#444444", font=("Segoe UI", 8), wraplength=300)
         s.configure("Accion.TButton", font=("Segoe UI", 9, "bold"))
         s.configure("Error.TEntry", fieldbackground="#ffd6d6")
-        s.configure("Treeview", rowheight=22)
-        s.configure("Treeview.Heading", font=("Segoe UI", 8, "bold"))
+        s.configure("Treeview", rowheight=28, background="#ffffff", fieldbackground="#ffffff", foreground="#17263c", font=("Segoe UI", 9))
+        s.configure("Treeview.Heading", font=("Segoe UI", 9, "bold"), background="#dce7f2", foreground="#10243b")
+        s.map("Treeview", background=[("selected", "#c7f3ed")], foreground=[("selected", "#10243b")])
+        s.configure("TNotebook", background=FONDO, borderwidth=0)
+        s.configure("TNotebook.Tab", padding=(14, 9), font=("Segoe UI", 9, "bold"))
+        s.map("TNotebook.Tab", background=[("selected", "#ffffff")], foreground=[("selected", AZUL)])
 
     def _construir(self):
         # Encabezado: identificación del programa y autores
@@ -200,6 +208,7 @@ class Aplicacion(tk.Tk):
         self._tab_comparacion()
         self._tab_validacion()
         self._tab_ecuaciones()
+        self._tab_busqueda_online()
 
     def _actualizar_cabecera(self):
         p = self.datos["proyecto"]
@@ -735,6 +744,76 @@ class Aplicacion(tk.Tk):
         self.lbl_val = ttk.Label(t, font=("Segoe UI", 10, "bold"))
         self.lbl_val.grid(row=3, column=0, sticky="w", pady=4)
         self.val_ultima = []
+
+    def _cargar_icono(self):
+        try:
+            self._icono_app = tk.PhotoImage(file=str(datos.carpeta_recursos() / 'assets' / 'icono.ppm'))
+            self.iconphoto(True, self._icono_app)
+        except (tk.TclError, OSError):
+            self._icono_app = None
+
+    def _tab_busqueda_online(self):
+        t = ttk.Frame(self.nb, padding=22)
+        self.nb.add(t, text='  Buscar vehículo online  ')
+        t.columnconfigure(0, weight=1)
+        hero = tk.Frame(t, bg='#101d32', padx=24, pady=22)
+        hero.grid(row=0, column=0, sticky='ew', pady=(0, 18))
+        tk.Label(hero, text='GEARLAB  /  VEHICLE DATA FINDER', bg='#101d32', fg='#55e2d0', font=('Segoe UI', 9, 'bold')).pack(anchor='w')
+        tk.Label(hero, text='Encuentra la transmisión de tu vehículo', bg='#101d32', fg='#ffffff', font=('Segoe UI', 21, 'bold')).pack(anchor='w', pady=(7, 3))
+        tk.Label(hero, text='Búsqueda internacional por marca, modelo y año. Consulta relaciones de caja, reversa, diferencial y documentación técnica.', bg='#101d32', fg='#c5d2e2', font=('Segoe UI', 10), wraplength=850, justify='left').pack(anchor='w')
+        panel = ttk.LabelFrame(t, text='  IDENTIFICA EL VEHÍCULO  ', padding=18)
+        panel.grid(row=1, column=0, sticky='ew', pady=(0, 14))
+        for col in range(3): panel.columnconfigure(col, weight=1)
+        self.busqueda_marca, self.busqueda_modelo, self.busqueda_anio = tk.StringVar(), tk.StringVar(), tk.StringVar()
+        for col, (label, var, hint) in enumerate((('Marca', self.busqueda_marca, 'Ej. Toyota'), ('Modelo', self.busqueda_modelo, 'Ej. Corolla'), ('Año', self.busqueda_anio, 'Ej. 2018'))):
+            tk.Label(panel, text=label.upper(), bg=FONDO, fg='#52657b', font=('Segoe UI', 8, 'bold')).grid(row=0, column=col, sticky='w', padx=7)
+            ent = ttk.Entry(panel, textvariable=var, font=('Segoe UI', 12))
+            ent.grid(row=1, column=col, sticky='ew', padx=7, pady=(5, 3), ipady=7)
+            ent.bind('<Return>', lambda _e: self._buscar_vehiculo_online())
+        acciones = ttk.Frame(panel)
+        acciones.grid(row=2, column=0, columnspan=3, sticky='ew', padx=7, pady=(14, 0))
+        ttk.Button(acciones, text='Buscar relaciones de caja y diferencial', style='Accion.TButton', command=self._buscar_vehiculo_online).pack(side='left', padx=(0, 8))
+        ttk.Button(acciones, text='Buscar manuales y fichas técnicas', command=lambda: self._buscar_vehiculo_online('manual')).pack(side='left')
+        fuentes = ttk.LabelFrame(t, text='  BUSCADORES INTERNACIONALES  ', padding=16)
+        fuentes.grid(row=2, column=0, sticky='ew', pady=(0, 14))
+        fuentes.columnconfigure(0, weight=1)
+        ttk.Label(fuentes, text='Abre la búsqueda preparada en el buscador que prefieras. Comprueba que coincidan motor, versión, mercado y código de caja.', style='Info.TLabel', wraplength=900).grid(row=0, column=0, columnspan=3, sticky='w', pady=(0, 12))
+        ttk.Button(fuentes, text='Google', command=lambda: self._abrir_busqueda('google')).grid(row=1, column=0, sticky='ew', padx=4)
+        ttk.Button(fuentes, text='Bing', command=lambda: self._abrir_busqueda('bing')).grid(row=1, column=1, sticky='ew', padx=4)
+        ttk.Button(fuentes, text='DuckDuckGo', command=lambda: self._abrir_busqueda('duck')).grid(row=1, column=2, sticky='ew', padx=4)
+        aviso = tk.Frame(t, bg='#fff7e6', padx=14, pady=12)
+        aviso.grid(row=3, column=0, sticky='ew')
+        tk.Label(aviso, text='VERIFICACIÓN TÉCNICA', bg='#fff7e6', fg='#8a5710', font=('Segoe UI', 9, 'bold')).pack(anchor='w')
+        tk.Label(aviso, text='Los buscadores muestran documentación pública, no una base oficial única de relaciones. Confirma el código de transmisión antes de guardar cifras. No se presentarán estimaciones como datos de fábrica.', bg='#fff7e6', fg='#765a32', font=('Segoe UI', 9), wraplength=950, justify='left').pack(anchor='w', pady=(4, 0))
+
+    def _datos_busqueda(self):
+        marca, modelo_veh, anio = self.busqueda_marca.get().strip(), self.busqueda_modelo.get().strip(), self.busqueda_anio.get().strip()
+        if not marca or not modelo_veh or not anio:
+            messagebox.showwarning('Faltan datos', 'Escribe la marca, el modelo y el año del vehículo.')
+            return None
+        if not anio.isdigit() or len(anio) != 4:
+            messagebox.showwarning('Año no válido', 'Escribe el año con cuatro dígitos, por ejemplo 2018.')
+            return None
+        return marca, modelo_veh, anio
+
+    def _buscar_vehiculo_online(self, tipo='relaciones'):
+        datos_busqueda = self._datos_busqueda()
+        if not datos_busqueda: return
+        marca, modelo_veh, anio = datos_busqueda
+        base = f'"{marca}" "{modelo_veh}" {anio}'
+        if tipo == 'manual':
+            consulta = f'{base} workshop service manual transmission gearbox specifications gear ratios final drive'
+        else:
+            consulta = f'{base} transmission gear ratios 1st 2nd 3rd 4th 5th reverse final drive ratio specifications'
+        self._consulta_online = consulta
+        webbrowser.open('https://www.google.com/search?q=' + quote_plus(consulta))
+
+    def _abrir_busqueda(self, motor):
+        if not getattr(self, '_consulta_online', ''):
+            self._buscar_vehiculo_online()
+            if not getattr(self, '_consulta_online', ''): return
+        urls = {'google': 'https://www.google.com/search?q=', 'bing': 'https://www.bing.com/search?q=', 'duck': 'https://html.duckduckgo.com/html/?q='}
+        webbrowser.open(urls[motor] + quote_plus(self._consulta_online))
 
     def _tab_ecuaciones(self):
         t = ttk.Frame(self.nb, padding=8)
