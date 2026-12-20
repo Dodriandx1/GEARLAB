@@ -2,13 +2,13 @@
   "version_datos": 2,
   "proyecto": {
     "titulo": "Análisis de Relaciones de Transmisión de Cajas de Cambios",
-    "institucion": "Sistemas Automotrices 5-EIA-X — II-GYE-2026",
+    "institucion": "UIDE",
     "autores": [
-      "Autor 1 (editar)",
-      "Autor 2 (editar)"
+      "LUIS ADRIAN PEÑAFIEL FAJARDO"
     ],
-    "docente": "",
-    "version": "1.0"
+    "docente": "ING ERASMO ISRAEL GARCIA OCHOA",
+    "version": "1.0",
+    "curso": "Sistemas Automotrices 5-EIA-X — II-GYE-2026"
   },
   "cajas": [
     {
@@ -124,7 +124,7 @@
         {
           "nombre": "5.ª",
           "pares": [],
-          "relacion": 1.0
+          "relacion": 1
         },
         {
           "nombre": "6.ª",
@@ -302,7 +302,7 @@
         {
           "nombre": "4.ª",
           "pares": [],
-          "relacion": 1.0
+          "relacion": 1
         },
         {
           "nombre": "5.ª",
@@ -433,7 +433,7 @@
         {
           "nombre": "5.ª",
           "pares": [],
-          "relacion": 1.0
+          "relacion": 1
         },
         {
           "nombre": "6.ª",
