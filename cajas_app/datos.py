@@ -53,7 +53,19 @@ def cargar(ruta: Path | None = None) -> dict:
             except OSError:
                 ruta = ruta_predeterminada()
     with open(ruta, encoding="utf-8") as f:
-        return json.load(f)
+        contenido = json.load(f)
+
+    # Migra la identificación académica sin tocar las cajas ni sus parámetros.
+    proyecto = contenido.setdefault("proyecto", {})
+    pred = cargar_predeterminados().get("proyecto", {})
+    if proyecto.get("institucion") != "UIDE":
+        proyecto["curso"] = proyecto.get("curso") or proyecto.get("institucion") or pred.get("curso", "")
+        proyecto["institucion"] = "UIDE"
+    if not proyecto.get("autores") or any("editar" in a.lower() for a in proyecto["autores"]):
+        proyecto["autores"] = pred.get("autores", [])
+    if not proyecto.get("docente"):
+        proyecto["docente"] = pred.get("docente", "")
+    return contenido
 
 
 def _version(ruta: Path) -> int:
