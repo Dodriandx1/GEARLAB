@@ -76,7 +76,7 @@ class _TextoPlanoHTML(HTMLParser):
             self.partes.append(data.strip())
 
     def texto(self):
-        return re.sub(r"\\s+", " ", " ".join(self.partes))
+        return re.sub(r"\s+", " ", " ".join(self.partes))
 
 
 def _leer_pagina_publica(url):
