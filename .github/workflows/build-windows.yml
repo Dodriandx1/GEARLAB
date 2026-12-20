@@ -16,8 +16,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Instalar Octave y Tk
-        run: sudo apt-get update && sudo apt-get install -y octave-cli python3-tk
+      - name: Instalar GNU Octave
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends octave
       - name: Dependencias
         run: pip install -r requirements-dev.txt
       - name: Pruebas (Python, JavaScript y Octave)
