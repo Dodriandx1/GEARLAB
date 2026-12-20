@@ -8,13 +8,10 @@
 ![Windows](https://img.shields.io/badge/Windows-.exe-0078D6?logo=windows&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-binario-FCC624?logo=linux&logoColor=black)
 ![macOS](https://img.shields.io/badge/macOS-.app-000000?logo=apple&logoColor=white)
-![Android](https://img.shields.io/badge/Android-app%20nativa-34A853?logo=android&logoColor=white)
-![iOS](https://img.shields.io/badge/iPhone%20%2F%20iPad-app%20nativa-000000?logo=apple&logoColor=white)
 
 [![Descargar para Windows](https://img.shields.io/badge/⬇_DESCARGAR-Windows-2ea44f?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest)
 [![Descargar para macOS](https://img.shields.io/badge/⬇_DESCARGAR-macOS-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest)
 [![Descargar para Linux](https://img.shields.io/badge/⬇_DESCARGAR-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest)
-[![Descargar para Android](https://img.shields.io/badge/⬇_DESCARGAR-Android_(APK)-34A853?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest)
 
 Aplicación de escritorio para **calcular, graficar y comparar tres cajas de cambios automotrices**:
 relaciones de transmisión, régimen del motor, velocidad del vehículo, multiplicación del torque y
@@ -56,16 +53,10 @@ transmisión de cajas de cambios** (Sistemas Automotrices 5-EIA-X, II-GYE-2026).
 | **Windows 10/11** | Programa de escritorio completo, doble clic | `AnalisisCajasCambios.exe` |
 | **macOS 11 o posterior** | Programa de escritorio completo (`GEARLAB.app`) | `GEARLAB-macOS-arm64.zip` (Apple Silicon) · `GEARLAB-macOS-x86_64.zip` (Intel) |
 | **Linux** (Ubuntu, Debian, Fedora…) | Programa de escritorio completo | `GEARLAB-Linux.tar.gz` |
-| **Android** (teléfonos y tablets, Android 7 o posterior) | **App nativa** instalable | `GEARLAB-Android.apk` |
-| **iPhone y iPad** | **App nativa**; se firma e instala desde un Mac con Xcode (requisito de Apple) | `GEARLAB-iOS-Xcode.zip` |
 | **Cualquier sistema con Python 3.10+** | Desde el código fuente: `pip install -r requirements.txt` y `python app.py` | — |
 
 Las versiones de escritorio tienen todas las funciones (hoja de cálculo, validación, exportación a Excel/PDF,
-MATLAB/Octave). La **app móvil nativa** (Android e iOS) está hecha con BeeWare (Toga + Briefcase): usa los
-controles propios del teléfono (pestañas, teclado numérico, tablas) y el **mismo motor de cálculo en Python**
-que la versión de escritorio. Incluye la tabla de resultados, 7 gráficas por caja, la comparación de las tres
-cajas con 5 gráficas y el análisis de las 10 preguntas, y la hoja de cálculo del docente. Las gráficas se
-dibujan con el lienzo nativo del sistema y los valores editados se guardan en el teléfono.
+MATLAB/Octave).
 
 Cada versión se compila en su propio sistema operativo con GitHub Actions, se prueban los cálculos y
 se comprueba que el programa abre antes de publicarlo.
@@ -79,15 +70,14 @@ mismos datos y se comprueban entre sí.
 
 | Lenguaje | Para qué se usa | Herramientas |
 |---|---|---|
-| **Python** | Motor de cálculo, interfaz gráfica de escritorio, gráficas, análisis comparativo y exportación | Tkinter (interfaz de escritorio), Toga + Briefcase (app nativa Android/iOS), Matplotlib (gráficas), NumPy (cálculo), openpyxl (Excel), PyInstaller (ejecutable) |
+| **Python** | Motor de cálculo, interfaz gráfica de escritorio, gráficas, análisis comparativo y exportación | Tkinter (interfaz de escritorio), Matplotlib (gráficas), NumPy (cálculo), openpyxl (Excel), PyInstaller (ejecutable) |
 | **JavaScript + HTML + CSS** | Reporte interactivo que se abre en el navegador. Repite los cálculos con un modelo propio escrito en JavaScript y dibuja sus propias gráficas | Sin librerías externas; funciona sin Internet |
 | **MATLAB / GNU Octave** | Validación independiente de todos los cálculos del programa | Compatible con MATLAB R2016b o posterior y GNU Octave 7 o posterior |
 
 Además:
 
 - **JSON** guarda los datos de las cajas, así que se editan sin tocar el código.
-- **GitHub Actions** compila versiones nativas para Windows, macOS y Linux, comprueba su arranque y
-  compila la app de Android (probada en un emulador) y la de iOS (probada en el simulador de iPhone).
+- **GitHub Actions** compila versiones nativas para Windows, macOS y Linux, y comprueba su arranque.
 - **pytest** ejecuta las pruebas automáticas, que comparan Python con JavaScript y con Octave.
 
 ---
@@ -178,18 +168,6 @@ con zoom y guardar como imagen.
 ---
 
 ## Capturas de pantalla
-
-### App nativa para Android
-Capturas tomadas en el emulador de Android durante la compilación automática. En la pestaña **Caja**
-se editan los dientes de cada marcha (conductor:conducido, p. ej. `31:41 13:50`) o la relación directa;
-la relación resultante aparece al escribir. Al pulsar **Calcular** se actualizan Resultados, Gráficas,
-Comparar y Hoja (en el ejemplo, la 1.ª pasa de 13:46 a 13:50 dientes y su relación de 4.6799 a 5.0868).
-
-| Caja | Editando una marcha | Resultados |
-|:---:|:---:|:---:|
-| ![Caja](docs/capturas/19_android_caja.jpg) | ![Editar](docs/capturas/23_android_editar.jpg) | ![Resultados](docs/capturas/24_android_resultados.jpg) |
-| **Gráficas** | **Comparar** | **Hoja** |
-| ![Gráficas](docs/capturas/20_android_graficas.jpg) | ![Comparar](docs/capturas/21_android_comparar.jpg) | ![Hoja](docs/capturas/22_android_hoja.jpg) |
 
 ### Tema oscuro
 Selector **Apariencia** en el encabezado: Claro, Oscuro o Sistema.
@@ -373,33 +351,10 @@ El binario se compila en Ubuntu 22.04 para favorecer la compatibilidad con distr
    **Abrir igualmente**.
 4. Los datos se guardan en `~/Library/Application Support/GEARLAB`.
 
-### Android (app nativa)
-1. En el teléfono, descarga `GEARLAB-Android.apk` desde [Releases](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest).
-2. Ábrelo. Android pedirá permiso para **instalar apps de origen desconocido** para el navegador o el
-   gestor de archivos: concédelo (solo para esta instalación).
-3. Pulsa **Instalar** y abre **GEARLAB** desde el cajón de aplicaciones.
-
-La app no está publicada en Google Play; por eso Play Protect puede mostrar un aviso de app desconocida.
-
-### iPhone y iPad (app nativa)
-Apple solo permite instalar apps firmadas. Sin publicar en la App Store, la forma gratuita es firmarla
-con tu propio Apple ID desde un Mac:
-1. Descarga y descomprime `GEARLAB-iOS-Xcode.zip` en un Mac con **Xcode** instalado.
-2. Abre el proyecto `.xcodeproj` que contiene, elige tu iPhone conectado por cable como destino.
-3. En *Signing & Capabilities* selecciona tu **Team** (tu Apple ID) y pulsa ▶ **Run**.
-4. En el iPhone: *Ajustes → General → VPN y gestión de dispositivos* → confía en tu Apple ID.
-
-Con un Apple ID gratuito la app funciona 7 días y luego se vuelve a instalar desde Xcode; con una cuenta
-de Apple Developer (pago anual) dura un año y puede distribuirse por TestFlight o la App Store.
-
 ### Generar el ejecutable en un PC propio
 - **Windows** (Python 3.10 o superior): `build_windows.bat`.
 - **Linux**: instala `python3-tk` y `python3-venv`, luego `chmod +x build_linux.sh` y `./build_linux.sh`.
 - **macOS** (Python de python.org o `brew install python-tk`): `chmod +x build_macos.sh` y `./build_macos.sh`.
-- **App Android** (cualquier sistema): `pip install briefcase`, luego `python assets/build_icon.py`,
-  `python assets/build_icon_movil.py`, `briefcase create android` y `briefcase build android`.
-- **App iOS** (solo en macOS con Xcode): los mismos pasos con `briefcase create iOS` y `briefcase build iOS`;
-  `briefcase run iOS` la abre en el simulador.
 
 Los scripts de escritorio instalan dependencias, ejecutan las pruebas y generan el programa nativo en `dist`.
 
@@ -412,8 +367,6 @@ Los scripts de escritorio instalan dependencias, ejecutan las pruebas y generan 
 | `app.py` | Punto de entrada de la aplicación |
 | `cajas_app/` | Código Python: modelo matemático, interfaz, gráficas, análisis, validación y exportación |
 | `web/` | Reporte interactivo y aplicación web en JavaScript, HTML y CSS |
-| `gearlab_movil/` | App móvil nativa (Android e iOS) con Toga: interfaz y gráficas nativas |
-| `pyproject.toml` | Configuración de Briefcase para compilar la app de Android e iOS |
 | `construir_web.py` | Genera una copia web del reporte interactivo (opcional) |
 | `build_windows.bat`, `build_linux.sh`, `build_macos.sh` | Compilación del programa nativo en cada sistema |
 | `matlab/` | Validación en MATLAB / GNU Octave |
@@ -435,8 +388,7 @@ Los scripts de escritorio instalan dependencias, ejecutan las pruebas y generan 
 - [x] Tema claro, oscuro o del sistema, y adaptación a pantalla dividida.
 - [x] Reporte interactivo adaptado a teléfonos y tabletas.
 - [ ] Extracción automática de relaciones desde la web (próximamente).
-- [x] Versiones para Windows, macOS y Linux, y app nativa para Android e iOS.
-- [ ] Publicar la app en Google Play / App Store (requiere cuentas de desarrollador).
+- [x] Versiones para Windows, macOS y Linux.
 - [ ] Cargar los datos reales de las cajas N.º 2 (laboratorio) y N.º 3 (manual de servicio).
 - [ ] Probar ambos binarios en equipos Windows y Linux distintos a los de desarrollo.
 - [ ] Informe técnico en PDF y video demostrativo.

@@ -170,90 +170,11 @@ jobs:
           name: GEARLAB-macOS-${{ matrix.arch }}
           path: entrega
 
-  android:
-    needs: pruebas
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Briefcase e iconos
-        run: |
-          pip install "briefcase==0.4.8" pillow
-          python assets/build_icon.py
-          python assets/build_icon_movil.py
-      - name: Compilar la app nativa de Android (APK)
-        run: |
-          briefcase create android --no-input
-          briefcase build android --no-input
-          mkdir -p entrega
-          cp "$(find build -name 'app-debug.apk' | head -1)" entrega/GEARLAB-Android.apk
-          (cd entrega && sha256sum GEARLAB-Android.apk > SHA256SUMS-Android.txt)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: GEARLAB-Android
-          path: entrega
-      - name: Habilitar KVM para el emulador
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Probar la app en un emulador Android
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          disable-animations: true
-          script: bash .github/movil/probar_android.sh entrega/GEARLAB-Android.apk capturas_android
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: capturas-android
-          path: capturas_android
-
-  ios:
-    needs: pruebas
-    runs-on: macos-latest
-    # Instalar en un iPhone real exige firmar con una cuenta de Apple: aquí se compila
-    # y se prueba en el simulador, y se entrega el proyecto de Xcode listo para firmar.
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Briefcase e iconos
-        run: |
-          pip install "briefcase==0.4.8" pillow
-          python assets/build_icon.py
-          python assets/build_icon_movil.py
-      - name: Compilar la app nativa de iOS
-        run: |
-          briefcase create iOS --no-input
-          briefcase build iOS --no-input
-      - name: Probar en el simulador de iPhone
-        run: bash .github/movil/probar_ios.sh "$(find build -path '*iphonesimulator*' -name '*.app' -maxdepth 8 | head -1)" capturas_ios
-      - name: Empaquetar el proyecto de Xcode
-        run: |
-          mkdir -p entrega
-          (cd build/gearlab_movil && ditto -c -k --keepParent ios ../../entrega/GEARLAB-iOS-Xcode.zip)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: GEARLAB-iOS
-          path: entrega
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: capturas-ios
-          path: capturas_ios
-
   publicar:
-    # iOS y macOS Intel son opcionales: si fallan no bloquean la publicación del resto.
+    # macOS Intel es opcional: si falla no bloquea la publicación del resto.
     # Solo main publica, y de uno en uno, para que dos ejecuciones no pisen los mismos archivos.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.android.result == 'success' }}
-    needs: [windows, linux, macos, android, ios]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.windows.result == 'success' && needs.linux.result == 'success' }}
+    needs: [windows, linux, macos]
     runs-on: ubuntu-latest
     concurrency:
       group: publicar-release
@@ -266,7 +187,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: windows-latest
-          name: Descargas GEARLAB para Windows, macOS, Linux, Android e iOS
+          name: Descargas GEARLAB para Windows, macOS y Linux
           body: |
             Versiones compiladas de GEARLAB.
 
@@ -274,8 +195,6 @@ jobs:
             - macOS: GEARLAB-macOS-arm64.zip (Apple Silicon) o GEARLAB-macOS-x86_64.zip (Intel).
               Descomprime, arrastra GEARLAB.app a Aplicaciones y la primera vez ábrela con clic derecho → Abrir.
             - Linux: GEARLAB-Linux.tar.gz, extrae y ejecuta ./GEARLAB.
-            - Android: GEARLAB-Android.apk (app nativa; permite instalar apps de origen desconocido).
-            - iPhone/iPad: GEARLAB-iOS-Xcode.zip, proyecto de Xcode para firmar e instalar desde un Mac.
 
             Los binarios se compilan por separado para cada sistema operativo.
             Consulta SHA256SUMS.txt para verificar la integridad de la descarga.
@@ -287,9 +206,6 @@ jobs:
             release-assets/GEARLAB-Linux/SHA256SUMS.txt
             release-assets/GEARLAB-macOS-*/GEARLAB-macOS-*.zip
             release-assets/GEARLAB-macOS-*/SHA256SUMS-macOS-*.txt
-            release-assets/GEARLAB-Android/GEARLAB-Android.apk
-            release-assets/GEARLAB-Android/SHA256SUMS-Android.txt
-            release-assets/GEARLAB-iOS/GEARLAB-iOS-Xcode.zip
           fail_on_unmatched_files: false
           overwrite_files: true
           make_latest: true
