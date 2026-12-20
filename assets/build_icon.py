@@ -24,4 +24,5 @@ def gear(cx, cy, radius, color, teeth=12, hole=0.34):
 gear(94, 112, 69, "#22c5b5", 12, 0.34)
 gear(174, 164, 48, "#e8f1fa", 10, 0.36)
 image.convert("RGB").save(ROOT / "icono.ppm")
+image.save(ROOT / "icono.png", format="PNG", optimize=True)
 image.save(ROOT / "icono.ico", format="ICO", sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])
