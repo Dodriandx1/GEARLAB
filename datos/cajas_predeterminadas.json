@@ -1,8 +1,12 @@
 {
+  "version_datos": 2,
   "proyecto": {
     "titulo": "Análisis de Relaciones de Transmisión de Cajas de Cambios",
     "institucion": "Sistemas Automotrices 5-EIA-X — II-GYE-2026",
-    "autores": ["Autor 1 (editar)", "Autor 2 (editar)"],
+    "autores": [
+      "Autor 1 (editar)",
+      "Autor 2 (editar)"
+    ],
     "docente": "",
     "version": "1.0"
   },
@@ -11,32 +15,233 @@
       "id": "caja1",
       "nombre": "Caja N.º 1 — Tarea de relaciones de transmisión",
       "procedencia": "Caja analizada en la primera tarea de relaciones de transmisión.",
-      "fuente": "PENDIENTE: reemplazar con los datos y cálculos de la tarea anterior.",
-      "datos_ejemplo": true,
-      "vehiculo": {"marca": "", "modelo": "", "anio": "", "motor": "1.6 L gasolina (ejemplo)", "codigo_transmision": ""},
+      "fuente": "Hoja de cálculo de la tarea N.º 1 (Excel): número de dientes Z1–Z14, diferencial Zp = 9 / Zc = 43, neumático 225/50 R16.",
+      "datos_ejemplo": false,
+      "vehiculo": {
+        "marca": "",
+        "modelo": "",
+        "anio": "",
+        "motor": "",
+        "codigo_transmision": ""
+      },
       "marchas": [
-        {"nombre": "1.ª", "pares": [[11, 39]], "relacion": 3.5455},
-        {"nombre": "2.ª", "pares": [[21, 40]], "relacion": 1.9048},
-        {"nombre": "3.ª", "pares": [[30, 37]], "relacion": 1.2333},
-        {"nombre": "4.ª", "pares": [[35, 31]], "relacion": 0.8857},
-        {"nombre": "5.ª", "pares": [[40, 29]], "relacion": 0.7250}
+        {
+          "nombre": "1.ª",
+          "pares": [
+            [
+              31,
+              41
+            ],
+            [
+              13,
+              46
+            ]
+          ],
+          "relacion": 4.6799,
+          "z": [
+            [
+              "Z1",
+              "Z2"
+            ],
+            [
+              "Z11",
+              "Z12"
+            ]
+          ]
+        },
+        {
+          "nombre": "2.ª",
+          "pares": [
+            [
+              31,
+              41
+            ],
+            [
+              23,
+              44
+            ]
+          ],
+          "relacion": 2.5301,
+          "z": [
+            [
+              "Z1",
+              "Z2"
+            ],
+            [
+              "Z9",
+              "Z10"
+            ]
+          ]
+        },
+        {
+          "nombre": "3.ª",
+          "pares": [
+            [
+              31,
+              41
+            ],
+            [
+              31,
+              37
+            ]
+          ],
+          "relacion": 1.5786,
+          "z": [
+            [
+              "Z1",
+              "Z2"
+            ],
+            [
+              "Z5",
+              "Z6"
+            ]
+          ]
+        },
+        {
+          "nombre": "4.ª",
+          "pares": [
+            [
+              31,
+              41
+            ],
+            [
+              37,
+              34
+            ]
+          ],
+          "relacion": 1.2153,
+          "z": [
+            [
+              "Z1",
+              "Z2"
+            ],
+            [
+              "Z7",
+              "Z8"
+            ]
+          ]
+        },
+        {
+          "nombre": "5.ª",
+          "pares": [],
+          "relacion": 1.0
+        },
+        {
+          "nombre": "6.ª",
+          "pares": [
+            [
+              31,
+              41
+            ],
+            [
+              49,
+              31
+            ]
+          ],
+          "relacion": 0.8367,
+          "z": [
+            [
+              "Z1",
+              "Z2"
+            ],
+            [
+              "Z3",
+              "Z4"
+            ]
+          ]
+        }
       ],
-      "reversa": {"pares": [[12, 39]], "relacion": 3.2500},
-      "diferencial": {"pares": [[17, 73]], "relacion": 4.2941},
+      "reversa": {
+        "pares": [
+          [
+            31,
+            41
+          ],
+          [
+            13,
+            42
+          ]
+        ],
+        "intermedio": 23,
+        "relacion": 4.273,
+        "z": [
+          [
+            "Z1",
+            "Z2"
+          ],
+          [
+            "Z11",
+            "Z14"
+          ]
+        ],
+        "z_intermedio": "Z13"
+      },
+      "diferencial": {
+        "pares": [
+          [
+            9,
+            43
+          ]
+        ],
+        "relacion": 4.7778,
+        "z": [
+          [
+            "Zp",
+            "Zc"
+          ]
+        ]
+      },
       "motor": {
-        "rpm_min": 800, "rpm_max": 6000, "rpm_ref": 3800, "rpm_cambio": 6000,
-        "torque_max": 145, "rpm_torque_max": 3800,
-        "curva_torque": [[800, 105], [1500, 120], [2500, 135], [3800, 145], [5000, 138], [6000, 120]],
+        "rpm_min": 800,
+        "rpm_max": 6000,
+        "rpm_ref": 3000,
+        "rpm_cambio": 6000,
+        "torque_max": 100,
+        "rpm_torque_max": 3000,
+        "curva_torque": [],
         "curva_es_real": false
       },
-      "neumatico": {"ancho": 185, "perfil": 60, "rin": 15, "factor_rodadura": 0.97, "radio_manual": 0},
-      "eficiencia": {"caja": 0.97, "diferencial": 0.97},
+      "hoja": {
+        "rpm_motor": 200,
+        "par_motor": 100
+      },
+      "neumatico": {
+        "designacion": "225/50 R16",
+        "ancho": 225,
+        "perfil": 50,
+        "rin": 16,
+        "factor_estatico": 0.96,
+        "factor_rodadura": 1.04,
+        "radio_manual": 0
+      },
+      "eficiencia": {
+        "caja": 0.97,
+        "diferencial": 0.97
+      },
       "supuestos": [
-        "Valores de EJEMPLO: deben sustituirse por los de la tarea N.º 1.",
-        "Curva de torque aproximada a partir del torque máximo.",
-        "Eficiencias típicas: 0.97 caja, 0.97 grupo final.",
-        "Factor de rodadura 0.97 (deformación del neumático bajo carga)."
-      ]
+        "Dientes, diferencial y neumático tomados de la hoja de la tarea N.º 1.",
+        "Toma constante Z1/Z2 = 31/41; 5.ª directa; marcha atrás con piñón loco de 23 dientes (no altera la relación).",
+        "La hoja usa 200 rpm y 100 N·m como valores de cálculo; para las curvas se supone un rango de 800–6000 rpm y torque constante de 100 N·m (no se dispone de la curva real).",
+        "R estático = 0.96·R nominal y R dinámico = 1.04·R nominal (criterio de la hoja del docente).",
+        "Eficiencias 0.97 caja y 0.97 grupo final (supuesto; la hoja no considera pérdidas).",
+        "En la tabla de relación total de la hoja original la fila «Retro» (0.84) corresponde en realidad a la 6.ª marcha; el software calcula la marcha atrás por separado (4.27 : 1)."
+      ],
+      "dientes": {
+        "Z1": 31,
+        "Z2": 41,
+        "Z3": 49,
+        "Z4": 31,
+        "Z5": 31,
+        "Z6": 37,
+        "Z7": 37,
+        "Z8": 34,
+        "Z9": 23,
+        "Z10": 44,
+        "Z11": 13,
+        "Z12": 46,
+        "Z13": 23,
+        "Z14": 42
+      }
     },
     {
       "id": "caja2",
@@ -44,28 +249,151 @@
       "procedencia": "Caja analizada en la práctica de laboratorio del viernes 11 de diciembre de 2026.",
       "fuente": "PENDIENTE: reemplazar con el registro de dientes contados en el laboratorio.",
       "datos_ejemplo": true,
-      "vehiculo": {"marca": "", "modelo": "", "anio": "", "motor": "2.5 L diésel (ejemplo)", "codigo_transmision": ""},
+      "vehiculo": {
+        "marca": "",
+        "modelo": "",
+        "anio": "",
+        "motor": "2.5 L diésel (ejemplo)",
+        "codigo_transmision": ""
+      },
       "marchas": [
-        {"nombre": "1.ª", "pares": [[17, 29], [13, 31]], "relacion": 4.0679},
-        {"nombre": "2.ª", "pares": [[17, 29], [19, 27]], "relacion": 2.4241},
-        {"nombre": "3.ª", "pares": [[17, 29], [24, 22]], "relacion": 1.5637},
-        {"nombre": "4.ª", "pares": [], "relacion": 1.0000},
-        {"nombre": "5.ª", "pares": [[17, 29], [34, 17]], "relacion": 0.8529}
+        {
+          "nombre": "1.ª",
+          "pares": [
+            [
+              17,
+              29
+            ],
+            [
+              13,
+              31
+            ]
+          ],
+          "relacion": 4.0679
+        },
+        {
+          "nombre": "2.ª",
+          "pares": [
+            [
+              17,
+              29
+            ],
+            [
+              19,
+              27
+            ]
+          ],
+          "relacion": 2.4241
+        },
+        {
+          "nombre": "3.ª",
+          "pares": [
+            [
+              17,
+              29
+            ],
+            [
+              24,
+              22
+            ]
+          ],
+          "relacion": 1.5637
+        },
+        {
+          "nombre": "4.ª",
+          "pares": [],
+          "relacion": 1.0
+        },
+        {
+          "nombre": "5.ª",
+          "pares": [
+            [
+              17,
+              29
+            ],
+            [
+              34,
+              17
+            ]
+          ],
+          "relacion": 0.8529
+        }
       ],
-      "reversa": {"pares": [[17, 29], [12, 33]], "relacion": 4.6912},
-      "diferencial": {"pares": [[9, 37]], "relacion": 4.1111},
+      "reversa": {
+        "pares": [
+          [
+            17,
+            29
+          ],
+          [
+            12,
+            33
+          ]
+        ],
+        "relacion": 4.6912
+      },
+      "diferencial": {
+        "pares": [
+          [
+            9,
+            37
+          ]
+        ],
+        "relacion": 4.1111
+      },
       "motor": {
-        "rpm_min": 750, "rpm_max": 4000, "rpm_ref": 2000, "rpm_cambio": 3800,
-        "torque_max": 260, "rpm_torque_max": 2000,
-        "curva_torque": [[750, 150], [1250, 210], [2000, 260], [2800, 250], [3400, 225], [4000, 190]],
+        "rpm_min": 750,
+        "rpm_max": 4000,
+        "rpm_ref": 2000,
+        "rpm_cambio": 3800,
+        "torque_max": 260,
+        "rpm_torque_max": 2000,
+        "curva_torque": [
+          [
+            750,
+            150
+          ],
+          [
+            1250,
+            210
+          ],
+          [
+            2000,
+            260
+          ],
+          [
+            2800,
+            250
+          ],
+          [
+            3400,
+            225
+          ],
+          [
+            4000,
+            190
+          ]
+        ],
         "curva_es_real": false
       },
-      "neumatico": {"ancho": 215, "perfil": 70, "rin": 15, "factor_rodadura": 0.97, "radio_manual": 0},
-      "eficiencia": {"caja": 0.96, "diferencial": 0.96},
+      "neumatico": {
+        "ancho": 215,
+        "perfil": 70,
+        "rin": 15,
+        "factor_rodadura": 1.04,
+        "radio_manual": 0,
+        "factor_estatico": 0.96,
+        "designacion": "215/70 R15"
+      },
+      "eficiencia": {
+        "caja": 0.96,
+        "diferencial": 0.96
+      },
       "supuestos": [
         "Valores de EJEMPLO: deben sustituirse por los datos de la práctica.",
         "Caja de tren fijo (toma constante 17/29) y 4.ª directa.",
-        "Curva de torque aproximada a partir del torque máximo."
+        "Curva de torque aproximada a partir del torque máximo.",
+        "R dinámico = 1.04·R nominal (criterio de la hoja del docente)."
       ]
     },
     {
@@ -74,28 +402,105 @@
       "procedencia": "Caja de un vehículo comercial real (manual de servicio / ficha técnica).",
       "fuente": "PENDIENTE: indicar documento técnico y número de página.",
       "datos_ejemplo": true,
-      "vehiculo": {"marca": "(marca)", "modelo": "(modelo)", "anio": "(año)", "motor": "4.0 L diésel (ejemplo)", "codigo_transmision": "(código)"},
+      "vehiculo": {
+        "marca": "(marca)",
+        "modelo": "(modelo)",
+        "anio": "(año)",
+        "motor": "4.0 L diésel (ejemplo)",
+        "codigo_transmision": "(código)"
+      },
       "marchas": [
-        {"nombre": "1.ª", "pares": [], "relacion": 6.10},
-        {"nombre": "2.ª", "pares": [], "relacion": 3.40},
-        {"nombre": "3.ª", "pares": [], "relacion": 2.10},
-        {"nombre": "4.ª", "pares": [], "relacion": 1.40},
-        {"nombre": "5.ª", "pares": [], "relacion": 1.00},
-        {"nombre": "6.ª", "pares": [], "relacion": 0.78}
+        {
+          "nombre": "1.ª",
+          "pares": [],
+          "relacion": 6.1
+        },
+        {
+          "nombre": "2.ª",
+          "pares": [],
+          "relacion": 3.4
+        },
+        {
+          "nombre": "3.ª",
+          "pares": [],
+          "relacion": 2.1
+        },
+        {
+          "nombre": "4.ª",
+          "pares": [],
+          "relacion": 1.4
+        },
+        {
+          "nombre": "5.ª",
+          "pares": [],
+          "relacion": 1.0
+        },
+        {
+          "nombre": "6.ª",
+          "pares": [],
+          "relacion": 0.78
+        }
       ],
-      "reversa": {"pares": [], "relacion": 5.80},
-      "diferencial": {"pares": [], "relacion": 4.30},
+      "reversa": {
+        "pares": [],
+        "relacion": 5.8
+      },
+      "diferencial": {
+        "pares": [],
+        "relacion": 4.3
+      },
       "motor": {
-        "rpm_min": 700, "rpm_max": 3200, "rpm_ref": 1600, "rpm_cambio": 3000,
-        "torque_max": 380, "rpm_torque_max": 1600,
-        "curva_torque": [[700, 230], [1100, 330], [1600, 380], [2200, 370], [2800, 330], [3200, 290]],
+        "rpm_min": 700,
+        "rpm_max": 3200,
+        "rpm_ref": 1600,
+        "rpm_cambio": 3000,
+        "torque_max": 380,
+        "rpm_torque_max": 1600,
+        "curva_torque": [
+          [
+            700,
+            230
+          ],
+          [
+            1100,
+            330
+          ],
+          [
+            1600,
+            380
+          ],
+          [
+            2200,
+            370
+          ],
+          [
+            2800,
+            330
+          ],
+          [
+            3200,
+            290
+          ]
+        ],
         "curva_es_real": false
       },
-      "neumatico": {"ancho": 215, "perfil": 85, "rin": 16, "factor_rodadura": 0.96, "radio_manual": 0},
-      "eficiencia": {"caja": 0.96, "diferencial": 0.95},
+      "neumatico": {
+        "ancho": 215,
+        "perfil": 85,
+        "rin": 16,
+        "factor_rodadura": 1.04,
+        "radio_manual": 0,
+        "factor_estatico": 0.96,
+        "designacion": "215/85 R16"
+      },
+      "eficiencia": {
+        "caja": 0.96,
+        "diferencial": 0.95
+      },
       "supuestos": [
         "Valores de EJEMPLO: sustituir por los del manual de servicio.",
-        "Las relaciones se ingresan directamente (no se dispone del número de dientes)."
+        "Las relaciones se ingresan directamente (no se dispone del número de dientes).",
+        "R dinámico = 1.04·R nominal (criterio de la hoja del docente)."
       ]
     }
   ]

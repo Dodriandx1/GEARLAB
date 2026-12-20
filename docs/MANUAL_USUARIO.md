@@ -13,7 +13,7 @@ junto al ejecutable, el archivo `cajas_usuario.json`, donde se guardan sus cambi
 - **Panel izquierdo**:
   - *Caja de cambios*: selector de las tres cajas, datos del vehículo, fuente técnica y aviso si los datos son de ejemplo.
   - *Parámetros del motor*: rpm mínimo, máximo, de referencia y de cambio; torque máximo; curva de torque.
-  - *Neumático*: ancho, perfil, rin y factor de rodadura (o radio manual).
+  - *Neumático*: ancho, perfil, rin, factor del radio estático (0.96) y dinámico (1.04), o radio manual.
   - *Grupo final y eficiencia*: dientes piñón:corona o relación del diferencial; eficiencias de la caja y del grupo final.
   - *Acciones*: **Calcular**, **Generar gráficas**, **Comparar 3 cajas**, **Exportar resultados…**,
     **Guardar datos**, **Restaurar caja** y **Abrir reporte interactivo (HTML/JavaScript)**.
@@ -21,14 +21,18 @@ junto al ejecutable, el archivo `cajas_usuario.json`, donde se guardan sus cambi
   1. **Relaciones**: tabla de relaciones; seleccione una fila para editar los dientes (formato `conductor:conducido`,
      varios pares separados por coma, p. ej. `17:29, 13:31`) o la relación del fabricante. Añadir/eliminar marchas.
      *Selector de marchas* para elegir qué marchas aparecen en resultados y gráficas.
-  2. **Resultados**: tabla con relación total, rpm de salida, velocidad, torque teórico y real, fuerza de tracción,
+  2. **Hoja de cálculo**: mismo procedimiento y formato que las hojas de Excel del docente. Escriba las
+     **RPM del motor** y el **par motor** y pulse *Calcular hoja*. Si la caja tiene tabla de piñones
+     Z1…Zn, puede cambiar los dientes y pulsar *Aplicar dientes*. En *Neumáticos* escriba la designación
+     (p. ej. `195/70 R14 86 H`), pulse *Interpretar* y, si quiere usarla, *Aplicar al neumático de la caja*.
+  3. **Resultados**: tabla con relación total, rpm de salida, velocidad, torque teórico y real, fuerza de tracción,
      escalonamiento y caída de rpm, más el detalle paso a paso de la marcha elegida.
-  3. **Gráficas**: gráficas 1 a 7 (selector o flechas ◀ ▶). La barra inferior permite hacer zoom y guardar.
-  4. **Comparación**: condiciones equivalentes (valores comunes editables) o propias de cada vehículo;
+  4. **Gráficas**: gráficas 1 a 7 (selector o flechas ◀ ▶). La barra inferior permite hacer zoom y guardar.
+  5. **Comparación**: condiciones equivalentes (valores comunes editables) o propias de cada vehículo;
      gráficas 8a–8f y respuestas numéricas a las 10 preguntas del análisis comparativo.
-  5. **Validación**: cálculo analítico independiente vs. software (error ≤ 1 %) y botón
+  6. **Validación**: cálculo analítico independiente vs. software (error ≤ 1 %) y botón
      **Validar con MATLAB/Octave**, que ejecuta `matlab/validar_cajas.m` si MATLAB o GNU Octave está instalado.
-  6. **Ecuaciones / Acerca de**: modelo matemático y arquitectura del programa.
+  7. **Ecuaciones / Acerca de**: modelo matemático y arquitectura del programa.
 
 ## 3. Flujo de trabajo
 

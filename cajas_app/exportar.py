@@ -38,7 +38,8 @@ def filas_parametros(res: Resultados):
             ["Abertura i1/iz", res.abertura], ["Escalonamiento medio", res.escalonamiento_medio]]
 
 
-def exportar_excel(ruta: Path, resultados: list, validacion=None, analisis: str = "", comparacion=None):
+def exportar_excel(ruta: Path, resultados: list, validacion=None, analisis: str = "", comparacion=None,
+                   hojas=None):
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill
 
@@ -97,6 +98,40 @@ def exportar_excel(ruta: Path, resultados: list, validacion=None, analisis: str 
             for f in filas:
                 ws.append([caja, f["marcha"], f["magnitud"], f["unidad"], round(f["analitico"], 4),
                            round(f["software"], 4), round(f["error"], 5), "Sí" if f["cumple"] else "NO"])
+
+    for nombre, h in (hojas or []):
+        ws = wb.create_sheet(f"Formato docente {nombre}"[:31])
+        ws.append([f"RELACIÓN DE TRANSMISIÓN EN LA CAJA DE VELOCIDADES — {nombre}"])
+        ws.cell(ws.max_row, 1).font = Font(bold=True, size=12)
+        ws.append(["RPM DEL MOTOR", h["rpm_motor"], "PAR MOTOR [N·m]", h["par_motor"]])
+        ws.append([])
+        encabezado(ws, ["Piñón", "# de dientes"])
+        for z, n in h["dientes"]:
+            ws.append([z, n])
+        ws.append([])
+        encabezado(ws, ["Marcha", "Engranajes", "Relación (x : 1)", "RPM", "Par motor [N·m]", "Par con pérdidas [N·m]"])
+        for f in h["filas"]:
+            ws.append([f["marcha"], f["formula"], round(f["i_caja"], 4), round(f["rpm_salida"], 1),
+                       round(f["par_salida"], 2), round(f["par_salida_real"], 2)])
+        ws.append([])
+        ws.append(["i_difer = # dientes corona / # dientes piñón de ataque", "Zp", h["zp"], "Zc", h["zc"],
+                   "i_dif", round(h["i_dif"], 4)])
+        ws.append([])
+        encabezado(ws, ["Marcha", "i caja", "i diferencial", "i total = i_caja·i_difer",
+                        "n_A = n_M / i_total [rpm]", "Vv = 2π·R_din·n_M·6e-5 / i_total [km/h]"])
+        for f in h["filas"]:
+            ws.append([f["marcha"], round(f["i_caja"], 4), round(h["i_dif"], 4), round(f["i_total"], 3),
+                       round(f["n_arbol"], 2), round(f["vv"], 3)])
+        ws.append([])
+        r = h["radios"]
+        n = h["neumatico"]
+        encabezado(ws, ["Neumático", "Valor"])
+        for fila in (["Designación", n.get("designacion", "")], ["Rin [pulg]", n["rin"]], ["Ancho [mm]", n["ancho"]],
+                     ["Relación de aspecto [%]", n["perfil"]], ["R nominal [mm]", round(r["r_nominal"], 3)],
+                     ["R estático [mm]", round(r["r_estatico"], 3)], ["R dinámico [mm]", round(r["r_dinamico"], 3)]):
+            ws.append(fila)
+        ws.column_dimensions["A"].width = 24
+        ws.column_dimensions["B"].width = 44
 
     if analisis:
         ws = wb.create_sheet("Análisis")

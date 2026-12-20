@@ -86,9 +86,11 @@ def test_graficas_y_exportacion(tmp_path):
         graficas.dibujar(Figure(), n, res[0])
     for n in range(len(graficas.GRAFICAS_COMPARACION)):
         graficas.dibujar_comparacion(Figure(), n, res)
+    from cajas_app import hoja
     exportar.exportar_excel(tmp_path / "r.xlsx", res,
                             [("c1", validacion.validar(CAJAS[0]))], "texto",
-                            {"titulo": "x", "resultados": res})
+                            {"titulo": "x", "resultados": res},
+                            [("caja 1", hoja.calcular_hoja(CAJAS[0], 200, 100))])
     exportar.exportar_csv(tmp_path, res)
     assert (tmp_path / "r.xlsx").exists() and (tmp_path / "resultados_caja1.csv").exists()
 
@@ -128,3 +130,41 @@ def test_python_vs_matlab_octave():
         pytest.skip("MATLAB/Octave no está instalado")
     _, filas, _ = multilenguaje.validar_con_matlab(CAJAS)
     assert filas and all(f["cumple"] == "1" for f in filas)
+
+
+def test_hoja_coincide_con_excel_del_docente():
+    """Valores de la hoja de Excel de la tarea N.º 1 (200 rpm, 100 N·m)."""
+    from cajas_app import hoja
+    h = hoja.calcular_hoja(CAJAS[0], 200, 100)
+    f = {x["marcha"]: x for x in h["filas"]}
+    rpm = {"1.ª": 43, "2.ª": 79, "3.ª": 127, "4.ª": 165, "5.ª": 200, "6.ª": 239, "Retro": 47}
+    par = {"1.ª": 467.99, "2.ª": 253.02, "3.ª": 157.86, "4.ª": 121.53, "5.ª": 100.00, "6.ª": 83.67, "Retro": 427.30}
+    vv = {"1.ª": 1.11, "2.ª": 2.05, "3.ª": 3.28, "4.ª": 4.26, "5.ª": 5.18, "6.ª": 6.19}
+    na = {"1.ª": 8.9, "2.ª": 16.5, "3.ª": 26.5, "4.ª": 34.4, "5.ª": 41.9, "6.ª": 50.0}
+    for m in rpm:
+        assert round(f[m]["rpm_salida"]) == rpm[m]
+        assert round(f[m]["par_salida"], 2) == pytest.approx(par[m], abs=0.006)
+    for m in vv:
+        assert round(f[m]["vv"], 2) == pytest.approx(vv[m], abs=0.006)
+        assert round(f[m]["n_arbol"], 1) == pytest.approx(na[m], abs=0.06)
+    assert f["4.ª"]["i_caja"] == pytest.approx(1.215344377, rel=1e-9)
+    assert round(h["i_dif"], 2) == 4.78
+    assert h["radios"]["r_nominal"] == pytest.approx(315.7)
+    assert h["radios"]["r_estatico"] == pytest.approx(303.072)
+    assert h["radios"]["r_dinamico"] == pytest.approx(328.328)
+    assert [z for z, _ in h["dientes"]] == [f"Z{k}" for k in range(1, 15)]
+
+
+def test_aplicar_dientes_y_designacion():
+    import copy
+    from cajas_app import hoja
+    c = copy.deepcopy(CAJAS[0])
+    d = dict(c["dientes"]); d["Z12"] = 47
+    hoja.aplicar_dientes(c, d)
+    assert c["marchas"][0]["relacion"] == pytest.approx(41 / 31 * 47 / 13, rel=1e-5)
+    r = hoja.interpretar_designacion("195/70 R14 86 H")
+    assert (r["ancho"], r["perfil"], r["rin"], r["carga"], r["vmax"]) == (195, 70, 14, "86", 210)
+    s = hoja.interpretar_designacion("6.45 S 14 4PR")
+    assert (s["ancho_pulg"], s["rin"], s["lonas"]) == (6.45, 14, 4)
+    with pytest.raises(ValueError):
+        hoja.interpretar_designacion("xyz")

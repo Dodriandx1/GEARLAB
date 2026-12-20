@@ -40,6 +40,13 @@ def cargar(ruta: Path | None = None) -> dict:
     """Carga los datos del usuario; si no existen, copia los predeterminados."""
     if ruta is None:
         ruta = ruta_usuario()
+        if ruta.exists() and _version(ruta) < _version(ruta_predeterminada()):
+            # Los datos incluidos en el programa son más nuevos: se guarda una copia del archivo anterior.
+            try:
+                shutil.copyfile(ruta, ruta.with_name(ruta.stem + "_anterior.json"))
+                ruta.unlink()
+            except OSError:
+                pass
         if not ruta.exists():
             try:
                 shutil.copyfile(ruta_predeterminada(), ruta)
@@ -47,6 +54,14 @@ def cargar(ruta: Path | None = None) -> dict:
                 ruta = ruta_predeterminada()
     with open(ruta, encoding="utf-8") as f:
         return json.load(f)
+
+
+def _version(ruta: Path) -> int:
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            return int(json.load(f).get("version_datos", 1))
+    except (OSError, ValueError, AttributeError):
+        return 0
 
 
 def cargar_predeterminados() -> dict:

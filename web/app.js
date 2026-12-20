@@ -20,7 +20,7 @@
     ["motor", "rpm_ref", "Régimen de referencia [rpm]"], ["motor", "rpm_cambio", "Régimen de cambio [rpm]"],
     ["motor", "torque_max", "Torque máx. (si no hay curva) [N·m]"],
     ["neumatico", "ancho", "Ancho neumático [mm]"], ["neumatico", "perfil", "Perfil [%]"],
-    ["neumatico", "rin", "Rin [pulg]"], ["neumatico", "factor_rodadura", "Factor de rodadura"],
+    ["neumatico", "rin", "Rin [pulg]"], ["neumatico", "factor_rodadura", "Factor R dinámico"],
     ["diferencial", "relacion", "Relación diferencial i_d"],
     ["eficiencia", "caja", "Eficiencia caja η_c"], ["eficiencia", "diferencial", "Eficiencia grupo final η_d"],
   ];

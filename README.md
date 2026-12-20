@@ -75,6 +75,23 @@ Además:
 - Aviso visible cuando una caja tiene **datos de ejemplo** que aún no se han verificado.
 - Ventana para registrar la **fuente técnica** (documento y páginas) y los **supuestos** de cada caja.
 
+### Hoja de cálculo (formato del docente)
+Pestaña que reproduce el procedimiento y el estilo de las hojas de Excel entregadas por el docente,
+con los mismos colores y en el mismo orden:
+- **Relación de transmisión en la caja de velocidades**: tabla de piñones Z1…Zn con su número de
+  dientes (editable), entradas de **RPM del motor** y **par motor**, y por cada marcha los engranajes
+  que intervienen, la relación «x : 1», las rpm de salida y el par a la salida (teórico y con pérdidas).
+- **Relación del diferencial**: i = dientes de la corona / dientes del piñón de ataque.
+- **Relación total**: i_total = i_caja × i_difer.
+- **Revoluciones del árbol de accionamiento**: n_A = n_M / i_total.
+- **Velocidad del vehículo**: Vv = 2 × π × R_din × n_M × 6×10⁻⁵ / i_total.
+- **Neumáticos**: interpreta la designación (radial «195/70 R14 86 H» o sesgada «6.45 S 14 4PR»),
+  explica cada código y calcula R nominal, R estático y R dinámico. Con un botón se aplica el
+  neumático a la caja.
+
+Con los datos de la tarea N.º 1 (200 rpm, 100 N·m), el programa obtiene **exactamente los mismos
+valores** que la hoja de Excel del docente.
+
 ### Cálculos
 - Relación de cada marcha y relación total.
 - Velocidad angular del eje de salida (rpm y rad/s) y de la rueda.
@@ -114,6 +131,15 @@ con zoom y guardar como imagen.
 ---
 
 ## Capturas de pantalla
+
+### Hoja de cálculo (formato del docente)
+Tabla de dientes Z1…Z14 editable, relación, rpm y par por marcha, y cálculo del diferencial.
+
+![Hoja de cálculo: caja de velocidades](docs/capturas/12_hoja_caja.png)
+
+| Relación total, árbol de accionamiento y velocidad | Neumáticos |
+|---|---|
+| ![Hoja de cálculo: relación total y velocidad](docs/capturas/13_hoja_total_velocidad.png) | ![Hoja de cálculo: neumáticos](docs/capturas/14_hoja_neumaticos.png) |
 
 ### Resultados por marcha
 Tabla completa de resultados y detalle paso a paso de la marcha seleccionada.
@@ -157,8 +183,10 @@ Se abre en el navegador. Permite cambiar parámetros y ver los valores al pasar 
 | Relación por engranajes | i = Π (z conducido / z conductor) |
 | Relación total | i_t = i_marcha × i_diferencial |
 | Velocidad del eje de salida | n_s = n_motor / i_marcha |
-| Radio de rodadura | r = factor × (rin × 25,4 + 2 × ancho × perfil / 100) / 2 |
-| Velocidad del vehículo | v = 0,377 × r × n_motor / i_t  (km/h, con r en m) |
+| Radio nominal | R_nom = rin × 25,4 / 2 + ancho × perfil / 100 |
+| Radio estático y dinámico | R_est = 0,96 × R_nom ;  R_din = 1,04 × R_nom (factores editables) |
+| Velocidad del vehículo | Vv = 2 × π × R_din × n_motor × 6×10⁻⁵ / i_t  (km/h, con R_din en mm) |
+| Revoluciones del árbol | n_A = n_motor / i_t |
 | Torque a la salida de la caja | T_s = T_motor × i_marcha × η_caja |
 | Torque en el eje motriz | T_r = T_motor × i_t × η_caja × η_diferencial |
 | Fuerza de tracción | F = T_r / r |
@@ -176,26 +204,31 @@ Los resultados **teóricos** (sin pérdidas) se muestran separados de los result
 
 | Caja | Procedencia | Datos |
 |---|---|---|
-| Caja N.º 1 | Primera tarea de relaciones de transmisión | Número de dientes de cada par |
+| Caja N.º 1 | Primera tarea de relaciones de transmisión | **Datos reales de la tarea**: 6 marchas + retro, dientes Z1–Z14 (toma constante 31/41, piñón loco 23), diferencial 9/43 (4,78 : 1), neumático 225/50 R16 |
 | Caja N.º 2 | Práctica de laboratorio del 11/12/2026 | Número de dientes, caja de tren fijo con marcha directa |
 | Caja N.º 3 | Vehículo comercial real | Relaciones del manual de servicio o ficha técnica |
 
-> ⚠️ **Los valores incluidos son de ejemplo.** El programa los marca en rojo. Antes de entregar hay
-> que reemplazarlos por los datos reales desde la ventana **Datos y fuente de la caja…** y la tabla de
-> relaciones, y luego desmarcar «Datos de ejemplo» y pulsar **Guardar datos**.
+> ⚠️ **Las cajas N.º 2 y N.º 3 todavía tienen valores de ejemplo**, y el programa los marca en rojo.
+> Se reemplazan desde la ventana **Datos y fuente de la caja…** y la tabla de relaciones. Después hay
+> que desmarcar «Datos de ejemplo» y pulsar **Guardar datos**.
+>
+> En la Caja N.º 1, el rango de rpm del motor (800–6000) y el torque constante de 100 N·m usados en
+> las curvas son supuestos, porque la hoja de la tarea solo calcula a 200 rpm y 100 N·m.
 
 ---
 
 ## Validación de los cálculos
 
-El programa se valida de tres formas:
+El programa se valida de cuatro formas:
 
-1. **Cálculo analítico independiente** (pestaña *Validación*). Para la 1.ª marcha, una intermedia y la
+1. **Hoja del docente**. Las pruebas automáticas comprueban que la hoja de cálculo del programa da los
+   mismos números que el Excel de la tarea N.º 1: rpm, par, relación total, n_A, velocidad y radios.
+2. **Cálculo analítico independiente** (pestaña *Validación*). Para la 1.ª marcha, una intermedia y la
    última de cada caja compara relación, velocidad de salida, velocidad del vehículo y torque con el
    cálculo manual (factor 0,377). El criterio de aceptación es **error ≤ 1 %**.
-2. **MATLAB / GNU Octave**. Un programa aparte repite todos los cálculos y los compara con los de
+3. **MATLAB / GNU Octave**. Un programa aparte repite todos los cálculos y los compara con los de
    Python: **80 de 80 valores coinciden**.
-3. **JavaScript**. El reporte web recalcula todo con su propio modelo y muestra la comparación con
+4. **JavaScript**. El reporte web recalcula todo con su propio modelo y muestra la comparación con
    Python. El error es del orden de 10⁻¹³ %.
 
 ---
@@ -204,7 +237,8 @@ El programa se valida de tres formas:
 
 El botón **Exportar resultados…** crea la carpeta `resultados_cajas` con:
 
-- `resultados.xlsx`: parámetros, resultados por marcha, curvas, comparación, validación y análisis.
+- `resultados.xlsx`: parámetros, resultados por marcha, curvas, hoja en formato del docente,
+  comparación, validación y análisis.
 - `resultados_caja1/2/3.csv`.
 - `analisis_comparativo.txt`.
 - `graficas/`: todas las gráficas en PNG y un PDF con todas juntas.
@@ -249,9 +283,11 @@ dependencias, ejecuta las pruebas y deja el ejecutable en la carpeta `dist`.
 ## Estado y pendientes
 
 - [x] Cálculos, interfaz gráfica, gráficas 1 a 8, comparación y exportación.
+- [x] Hoja de cálculo con el formato del docente.
+- [x] Datos reales de la Caja N.º 1 (tarea anterior).
 - [x] Validación analítica, con MATLAB/Octave y con JavaScript.
 - [x] Ejecutable de Windows compilado y probado de forma automática.
-- [ ] Cargar los datos reales de las cajas N.º 1, 2 y 3 con sus fuentes técnicas.
+- [ ] Cargar los datos reales de las cajas N.º 2 (laboratorio) y N.º 3 (manual de servicio).
 - [ ] Probar el ejecutable en un ordenador distinto al de desarrollo.
 - [ ] Informe técnico en PDF y video demostrativo.
 

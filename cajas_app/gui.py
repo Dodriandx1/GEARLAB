@@ -12,7 +12,7 @@ matplotlib.use("TkAgg")
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
 
-from . import analisis, datos, exportar, graficas, modelo, multilenguaje, validacion  # noqa: E402
+from . import analisis, datos, exportar, graficas, hoja, modelo, multilenguaje, validacion  # noqa: E402
 from .modelo import calcular, diametro_neumatico_mm, relacion_desde_pares  # noqa: E402
 
 AZUL = "#1f4e79"
@@ -106,9 +106,16 @@ CAMPOS_NEUMATICO = [
     ("ancho", "Ancho B [mm]", 50, 600),
     ("perfil", "Perfil H/B [%]", 10, 120),
     ("rin", "Rin D [pulg]", 8, 30),
-    ("factor_rodadura", "Factor de rodadura [-]", 0.85, 1.0),
+    ("factor_estatico", "Factor R estático [-]", 0.80, 1.10),
+    ("factor_rodadura", "Factor R dinámico [-]", 0.80, 1.10),
     ("radio_manual", "Radio manual [m] (0 = calcular)", 0, 1.0),
 ]
+VALORES_NEU = {"factor_estatico": hoja.FACTOR_ESTATICO, "factor_rodadura": hoja.FACTOR_DINAMICO, "radio_manual": 0}
+
+# Colores de la hoja de cálculo (mismo estilo que las hojas de Excel del docente)
+H_BANDA, H_AMARILLO, H_ROSA, H_NARANJA, H_CELESTE, H_VERDE = (
+    "#7fd6c2", "#ffff99", "#f7a8d8", "#ffcc99", "#c9f3ff", "#d9f2c4")
+
 CAMPOS_COMUNES = [
     ("rpm_min", "Régimen mínimo [rpm]", 1000.0),
     ("rpm_max", "Régimen máximo [rpm]", 5000.0),
@@ -187,6 +194,7 @@ class Aplicacion(tk.Tk):
 
         self._panel_control(izq.interior)
         self._tab_relaciones()
+        self._tab_hoja()
         self._tab_resultados()
         self._tab_graficas()
         self._tab_comparacion()
@@ -331,6 +339,273 @@ class Aplicacion(tk.Tk):
         self.cb_marcha.pack(side="left", padx=4)
         self.cb_marcha.bind("<<ComboboxSelected>>", lambda e: self._detalle())
 
+    # ------------------------------------------------------- Hoja de cálculo
+    def _tab_hoja(self):
+        cont = ttk.Frame(self.nb)
+        self.nb.add(cont, text="  Hoja de cálculo  ")
+        panel = PanelDesplazable(cont, ancho=900)
+        panel.pack(fill="both", expand=True)
+        f = panel.interior
+        self.v_h_rpm, self.v_h_par, self.v_h_desig = tk.StringVar(), tk.StringVar(), tk.StringVar()
+
+        # 1. Relación de transmisión en la caja
+        self._banda(f, "RELACIÓN DE TRANSMISIÓN EN LA CAJA DE VELOCIDADES")
+        fila = tk.Frame(f, background=FONDO)
+        fila.pack(fill="x", pady=4)
+        for etq, var in (("RPM DEL MOTOR", self.v_h_rpm), ("PAR MOTOR [N·m]", self.v_h_par)):
+            tk.Label(fila, text=etq, fg="#1a1aff", bg="white", font=("Segoe UI", 9, "bold"), relief="solid",
+                     bd=1, padx=8, pady=3).pack(side="left", padx=(12, 0))
+            e = tk.Entry(fila, textvariable=var, width=9, justify="center", bg=H_AMARILLO, relief="solid", bd=1,
+                         font=("Segoe UI", 10, "bold"))
+            e.pack(side="left", ipady=3)
+            e.bind("<Return>", lambda _e: self.actualizar_hoja(guardar=True))
+            e.bind("<FocusOut>", lambda _e: self.actualizar_hoja(guardar=True))
+        ttk.Button(fila, text="Calcular hoja", style="Accion.TButton",
+                   command=lambda: self.actualizar_hoja(guardar=True)).pack(side="left", padx=12)
+        self.lbl_hoja_aviso = tk.Label(fila, bg=FONDO, fg=ROJO, font=("Segoe UI", 8, "bold"))
+        self.lbl_hoja_aviso.pack(side="left")
+        cuerpo = tk.Frame(f, background=FONDO)
+        cuerpo.pack(fill="x")
+        izq = tk.Frame(cuerpo, background=FONDO)
+        izq.pack(side="left", anchor="n", padx=(12, 18))
+        self.fr_h_z = tk.Frame(izq, background=FONDO)
+        self.fr_h_z.pack()
+        self.btn_h_z = ttk.Button(izq, text="Aplicar dientes", command=self._aplicar_dientes_hoja)
+        self.btn_h_z.pack(fill="x", pady=(4, 0))
+        self.lbl_h_z = tk.Label(izq, bg=FONDO, fg="#444444", font=("Segoe UI", 8), wraplength=170, justify="left")
+        self.lbl_h_z.pack(fill="x")
+        self.fr_h_caja = tk.Frame(cuerpo, background=FONDO)
+        self.fr_h_caja.pack(side="left", anchor="n")
+
+        # 2. Diferencial
+        self._banda(f, "CÁLCULO DE LA RELACIÓN DE TRANSMISIÓN DEL DIFERENCIAL")
+        self._formula(f, "i_difer = # dientes de la corona / # dientes del piñón de ataque")
+        self.fr_h_dif = tk.Frame(f, background=FONDO)
+        self.fr_h_dif.pack(anchor="w", padx=12, pady=4)
+
+        # 3. Relación total
+        self._banda(f, "CÁLCULO DE LA RELACIÓN TOTAL")
+        self._formula(f, "i_total = i_caja · i_difer")
+        self.fr_h_total = tk.Frame(f, background=FONDO)
+        self.fr_h_total.pack(anchor="w", padx=12, pady=4)
+
+        # 4. Revoluciones del árbol
+        self._banda(f, "CÁLCULO DE LAS REVOLUCIONES DEL ÁRBOL DE ACCIONAMIENTO = nA")
+        self._formula(f, "n_A = n_M / i_total")
+        self.fr_h_arbol = tk.Frame(f, background=FONDO)
+        self.fr_h_arbol.pack(anchor="w", padx=12, pady=4)
+
+        # 5. Velocidad del vehículo
+        self._banda(f, "VELOCIDAD DEL VEHÍCULO")
+        self._formula(f, "Vv = 2 × π × R_din × n_M × 6×10⁻⁵ / i_total      [km/h, con R_din en mm]")
+        self.fr_h_vel = tk.Frame(f, background=FONDO)
+        self.fr_h_vel.pack(anchor="w", padx=12, pady=4)
+
+        # 6. Neumáticos
+        self._banda(f, "NEUMÁTICOS")
+        fila = tk.Frame(f, background=FONDO)
+        fila.pack(anchor="w", padx=12, pady=4)
+        tk.Label(fila, text="Designación del neumático:", bg=FONDO, font=("Segoe UI", 9, "bold")).pack(side="left")
+        e = tk.Entry(fila, textvariable=self.v_h_desig, width=20, bg=H_AMARILLO, relief="solid", bd=1,
+                     font=("Segoe UI", 10, "bold"), fg="#1b7a1b")
+        e.pack(side="left", padx=6, ipady=2)
+        e.bind("<Return>", lambda _e: self._interpretar_neumatico())
+        ttk.Button(fila, text="Interpretar", command=self._interpretar_neumatico).pack(side="left", padx=2)
+        ttk.Button(fila, text="Aplicar al neumático de la caja", command=self._aplicar_designacion).pack(
+            side="left", padx=2)
+        tk.Label(fila, text="  Ejemplos: 195/70 R14 86 H  ·  6.45 S 14 4PR", bg=FONDO, fg="#666666",
+                 font=("Segoe UI", 8)).pack(side="left")
+        self.fr_h_desig = tk.Frame(f, background=FONDO)
+        self.fr_h_desig.pack(anchor="w", padx=12, pady=4)
+        self.fr_h_neu = tk.Frame(f, background=FONDO)
+        self.fr_h_neu.pack(anchor="w", padx=12, pady=(4, 16))
+
+    def _banda(self, padre, texto):
+        b = tk.Label(padre, text=texto, bg=H_BANDA, fg="black", font=("Segoe UI", 10, "bold"), anchor="w",
+                     padx=12, pady=4, relief="raised", bd=2)
+        b.pack(fill="x", pady=(12, 2), padx=4)
+
+    def _formula(self, padre, texto):
+        tk.Label(padre, text=texto, bg="#ffe3c2", font=("Cambria", 11, "italic"), relief="solid", bd=1,
+                 padx=12, pady=4).pack(anchor="w", padx=12, pady=2)
+
+    @staticmethod
+    def _tabla(padre, encabezados, filas, colores=None, anchos=None):
+        """Tabla de celdas con borde, al estilo de la hoja de Excel."""
+        for w in padre.winfo_children():
+            w.destroy()
+        colores = colores or [H_ROSA] * len(encabezados)
+        for j, (t, c) in enumerate(zip(encabezados, colores)):
+            tk.Label(padre, text=t, bg=c, font=("Segoe UI", 9, "bold"), relief="solid", bd=1, padx=6, pady=3,
+                     width=(anchos[j] if anchos else 0) or None).grid(row=0, column=j, sticky="nsew")
+        for i, fila in enumerate(filas, 1):
+            for j, v in enumerate(fila):
+                bg = "#eeeeee" if j == 0 else "white"
+                tk.Label(padre, text=v, bg=bg, font=("Segoe UI", 9, "bold" if j else "normal"), relief="solid",
+                         bd=1, padx=6, pady=2, highlightbackground="#e04040",
+                         anchor="w" if isinstance(v, str) and j in (0, 1) and len(encabezados) > 3 else "center"
+                         ).grid(row=i, column=j, sticky="nsew")
+
+    def _leer_hoja(self):
+        try:
+            rpm = float(self.v_h_rpm.get().replace(",", "."))
+            par = float(self.v_h_par.get().replace(",", "."))
+            if rpm <= 0 or par <= 0:
+                raise ValueError
+            return rpm, par
+        except ValueError:
+            return None
+
+    def actualizar_hoja(self, guardar=False):
+        if not hasattr(self, "fr_h_caja"):
+            return
+        valores = self._leer_hoja()
+        if not valores:
+            self.lbl_hoja_aviso.configure(text="Las rpm y el par motor deben ser números positivos.")
+            return
+        self.lbl_hoja_aviso.configure(text="")
+        rpm, par = valores
+        c = self.caja
+        if guardar:
+            c["hoja"] = {"rpm_motor": rpm, "par_motor": par}
+        h = hoja.calcular_hoja(self._caja_para_calculo(c), rpm, par)
+        filas = h["filas"]
+
+        # Tabla Z1…Zn
+        for w in self.fr_h_z.winfo_children():
+            w.destroy()
+        tk.Label(self.fr_h_z, text="Piñón", bg="white", relief="solid", bd=1, width=7,
+                 font=("Segoe UI", 9, "bold")).grid(row=0, column=0, sticky="nsew")
+        tk.Label(self.fr_h_z, text="# de dientes", bg="white", relief="solid", bd=1, width=11,
+                 font=("Segoe UI", 9, "bold")).grid(row=0, column=1, sticky="nsew")
+        self.v_h_z = {}
+        for i, (z, n) in enumerate(h["dientes"], 1):
+            tk.Label(self.fr_h_z, text=z + (" (loco)" if z == h["loco"] else ""), bg="white", relief="solid",
+                     bd=1).grid(row=i, column=0, sticky="nsew")
+            v = tk.StringVar(value=str(n))
+            self.v_h_z[z] = v
+            if h["editable"]:
+                tk.Entry(self.fr_h_z, textvariable=v, width=8, justify="center", bg=H_AMARILLO, relief="solid",
+                         bd=1, font=("Segoe UI", 10, "bold")).grid(row=i, column=1, sticky="nsew")
+            else:
+                tk.Label(self.fr_h_z, text=str(n), bg=H_AMARILLO, relief="solid", bd=1,
+                         font=("Segoe UI", 10, "bold")).grid(row=i, column=1, sticky="nsew")
+        if h["editable"]:
+            self.btn_h_z.state(["!disabled"])
+            self.lbl_h_z.configure(text="Edite los dientes y pulse «Aplicar dientes»: se recalculan todas las marchas.")
+        else:
+            self.btn_h_z.state(["disabled"])
+            self.lbl_h_z.configure(text="Numeración automática a partir de los pares de cada marcha "
+                                        "(edítelos en la pestaña «Relaciones»)." if h["dientes"] else
+                                   "Esta caja usa relaciones del fabricante (sin número de dientes).")
+
+        self._tabla(self.fr_h_caja, ["Marchas", "Engranajes", "Relación", "RPM", "Par motor [N·m]",
+                                     f"Par real (η={h['eta_caja']:g})"],
+                    [[f["marcha"].upper() if f["es_reversa"] else f["marcha"], f["formula"],
+                      f"{f['i_caja']:.2f} : 1", f"{f['rpm_salida']:.0f}", f"{f['par_salida']:.2f}",
+                      f"{f['par_salida_real']:.2f}"] for f in filas],
+                    [H_ROSA, H_ROSA, H_CELESTE, H_NARANJA, H_ROSA, H_ROSA])
+        dif = [["Zp (piñón de ataque)", h["zp"] if h["zp"] else "—"], ["Zc (corona)", h["zc"] if h["zc"] else "—"],
+               ["i diferencial", f"{h['i_dif']:.2f} : 1   ({h['i_dif']:.4f})"]]
+        self._tabla(self.fr_h_dif, ["Piñón", "# de dientes"], dif, [H_ROSA, H_VERDE])
+        self._tabla(self.fr_h_total, ["Marchas", "i de la caja", "i del diferencial", "I TOTAL"],
+                    [[f["marcha"], f"{f['i_caja']:.4f}", f"{h['i_dif']:.4f}", f"{f['i_total']:.1f}"] for f in filas],
+                    [H_AMARILLO, H_CELESTE, "#9fd0ff", H_ROSA])
+        self._tabla(self.fr_h_arbol, ["Marchas", "rpm del motor n_M", "Revolución del árbol n_A"],
+                    [[f["marcha"], f"{rpm:g}", f"{f['n_arbol']:.1f} rpm"] for f in filas],
+                    [H_AMARILLO, H_NARANJA, H_VERDE])
+        self._tabla(self.fr_h_vel, ["Marchas", "i_total", "n_m [rpm]", "R_din [mm]", "Vv [km/h]"],
+                    [[f["marcha"], f"{f['i_total']:.1f}", f"{rpm:g}", f"{h['radios']['r_dinamico']:.3f}",
+                      f"{f['vv']:.2f}"] for f in filas],
+                    [H_AMARILLO, H_VERDE, "#c9f3ff", H_ROSA, H_NARANJA])
+        n = h["neumatico"]
+        r = h["radios"]
+        fe = n.get("factor_estatico", hoja.FACTOR_ESTATICO)
+        fd = n.get("factor_rodadura", hoja.FACTOR_DINAMICO)
+        self._tabla(self.fr_h_neu, ["Neumático de la caja", "Valor", "Cálculo"], [
+            ["Ring (rin) [pulg]", f"{n['rin']:g}", ""],
+            ["Ancho [mm]", f"{n['ancho']:g}", ""],
+            ["Relación de aspecto [%]", f"{n['perfil']:g}", ""],
+            ["R nominal [mm]", f"{r['r_nominal']:.1f}", f"rin·25.4/2 + ancho·perfil/100"],
+            ["R estático [mm]", f"{r['r_estatico']:.3f}", f"{fe:g} · R nominal"],
+            ["R dinámico [mm]", f"{r['r_dinamico']:.3f}",
+             "radio manual" if n.get("radio_manual") else f"{fd:g} · R nominal  (se usa en Vv)"]],
+            [H_VERDE, H_AMARILLO, H_VERDE])
+
+    def _aplicar_dientes_hoja(self):
+        try:
+            dientes = {z: int(v.get()) for z, v in self.v_h_z.items()}
+            hoja.aplicar_dientes(self.caja, dientes)
+        except ValueError:
+            messagebox.showerror("Dientes", "Cada piñón debe tener un número entero de dientes mayor que cero.")
+            return
+        self._llenar_relaciones()
+        self.calcular(silencioso=True)
+        self.dibujar_grafica()
+        self.estado.set("Dientes aplicados: se recalcularon todas las marchas.")
+
+    def _interpretar_neumatico(self, silencioso=False):
+        try:
+            d = hoja.interpretar_designacion(self.v_h_desig.get())
+        except ValueError as e:
+            if not silencioso:
+                messagebox.showerror("Neumático", str(e))
+            for w in self.fr_h_desig.winfo_children():
+                w.destroy()
+            return None
+        exp = {
+            "ancho": "Ancho del neumático en milímetros (radiales) o en pulgadas (sesgados)",
+            "velocidad": "Velocidad máxima permisible",
+            "rin": "Diámetro del aro de la rueda en pulgadas",
+            "lonas": "Capacidad de carga por clasificación de capas (lonas)",
+            "perfil": "Relación de aspecto (altura / ancho del neumático) en porcentaje",
+            "construccion": "Tipo de construcción (R = radial)",
+            "carga": "Capacidad de transporte de carga (índice de carga)",
+        }
+        filas = []
+        if d["tipo"] == "radial":
+            orden = [("ancho", f"{d['ancho']:g} mm"), ("perfil", f"{d['perfil']:g} %"),
+                     ("construccion", d["construccion"]), ("rin", f"{d['rin']:g} pulg"),
+                     ("carga", d["carga"] or "—"),
+                     ("velocidad", f"{d['velocidad']} ({d['vmax']} km/h)" if d["vmax"] else (d["velocidad"] or "—"))]
+        else:
+            orden = [("ancho", f"{d['ancho_pulg']:g} pulg ({d['ancho']:.0f} mm)"),
+                     ("velocidad", f"{d['velocidad']} ({d['vmax']} km/h)" if d["vmax"] else (d["velocidad"] or "—")),
+                     ("rin", f"{d['rin']:g} pulg"), ("lonas", f"{d['lonas']} PR")]
+        for k, (clave, val) in enumerate(orden, 1):
+            filas.append([str(k), val, exp[clave]])
+        self._tabla(self.fr_h_desig, ["N.º", "Valor", "Significado"], filas, ["#dddddd", H_AMARILLO, "#dddddd"])
+        if d["tipo"] == "radial":
+            rr = hoja.radios_neumatico(d["ancho"], d["perfil"], d["rin"],
+                                       float(self.v_neu["factor_estatico"].get() or hoja.FACTOR_ESTATICO),
+                                       float(self.v_neu["factor_rodadura"].get() or hoja.FACTOR_DINAMICO))
+            tk.Label(self.fr_h_desig, bg=FONDO, font=("Segoe UI", 9), justify="left",
+                     text=f"R nominal = {rr['r_nominal']:.1f} mm   ·   R estático = {rr['r_estatico']:.3f} mm   ·   "
+                          f"R dinámico = {rr['r_dinamico']:.3f} mm").grid(row=len(filas) + 1, column=0,
+                                                                          columnspan=3, sticky="w", pady=(4, 0))
+        else:
+            tk.Label(self.fr_h_desig, bg=FONDO, fg=ROJO, font=("Segoe UI", 8),
+                     text="Neumático sesgado: la designación no indica la relación de aspecto; "
+                          "ingrese el radio manualmente para usarlo en los cálculos.").grid(
+                row=len(filas) + 1, column=0, columnspan=3, sticky="w")
+        return d
+
+    def _aplicar_designacion(self):
+        d = self._interpretar_neumatico()
+        if not d:
+            return
+        if d["tipo"] != "radial":
+            messagebox.showinfo("Neumático", "Para neumáticos sesgados ingrese el «Radio manual» en el panel izquierdo.")
+            return
+        self.v_neu["ancho"].set(f"{d['ancho']:g}")
+        self.v_neu["perfil"].set(f"{d['perfil']:g}")
+        self.v_neu["rin"].set(f"{d['rin']:g}")
+        self.v_neu["radio_manual"].set("0")
+        self.caja["neumatico"]["designacion"] = self.v_h_desig.get().strip()
+        self.calcular(silencioso=True)
+        self.dibujar_grafica()
+        self.estado.set(f"Neumático {self.v_h_desig.get().strip()} aplicado a la caja.")
+
     def _tab_resultados(self):
         t = ttk.Frame(self.nb, padding=8)
         self.nb.add(t, text="  Resultados  ")
@@ -367,7 +642,7 @@ class Aplicacion(tk.Tk):
         self.txt_det.pack(fill="both", expand=True)
 
     def _tab_graficas(self):
-        t = ttk.Frame(self.nb, padding=6)
+        t = self.tab_graf = ttk.Frame(self.nb, padding=6)
         self.nb.add(t, text="  Gráficas  ")
         bar = ttk.Frame(t)
         bar.pack(fill="x")
@@ -383,7 +658,7 @@ class Aplicacion(tk.Tk):
         self.pg.pack(fill="both", expand=True, pady=(4, 0))
 
     def _tab_comparacion(self):
-        t = ttk.Frame(self.nb, padding=6)
+        t = self.tab_comp = ttk.Frame(self.nb, padding=6)
         self.nb.add(t, text="  Comparación  ")
         t.columnconfigure(1, weight=1)
         t.rowconfigure(0, weight=1)
@@ -492,7 +767,7 @@ class Aplicacion(tk.Tk):
         for clave in self.v_motor:
             self.v_motor[clave].set(f"{m.get(clave, 0):g}")
         for clave in self.v_neu:
-            self.v_neu[clave].set(f"{n.get(clave, 0) or 0:g}")
+            self.v_neu[clave].set(f"{n.get(clave, VALORES_NEU.get(clave, 0)) or 0:g}")
         self.usar_curva.set(m.get("usar_curva", True))
         self.v_dif_pares.set(pares_a_texto(c["diferencial"].get("pares")))
         self.v_dif.set(f"{datos.relacion_de(c['diferencial']):.4f}")
@@ -501,6 +776,11 @@ class Aplicacion(tk.Tk):
         self._info_caja()
         self._llenar_relaciones()
         self._selector_marchas()
+        rpm, par = hoja.valores_por_defecto(c)
+        self.v_h_rpm.set(f"{rpm:g}")
+        self.v_h_par.set(f"{par:g}")
+        self.v_h_desig.set(n.get("designacion", f"{n['ancho']:g}/{n['perfil']:g} R{n['rin']:g}"))
+        self._interpretar_neumatico(silencioso=True)
 
     def _info_caja(self):
         c = self.caja
@@ -587,6 +867,8 @@ class Aplicacion(tk.Tk):
         else:
             g = self.caja["marchas"][int(s[0][1:])]
             g["nombre"] = self.v_g_nombre.get().strip() or g["nombre"]
+        if [list(map(int, x)) for x in g.get("pares") or []] != pares and self.caja.get("dientes"):
+            hoja.olvidar_numeracion(self.caja)  # la tabla Z1…Zn ya no corresponde
         g["pares"], g["relacion"] = pares, round(rel, 6)
         self._tras_editar_marchas(s[0])
 
@@ -698,6 +980,7 @@ class Aplicacion(tk.Tk):
         self.lbl_neu.configure(text=f"Diámetro exterior {d:.1f} mm · radio efectivo r_d = {p.radio * 1000:.1f} mm")
         self._llenar_relaciones()
         self._llenar_resultados()
+        self.actualizar_hoja()
         msg = f"Cálculo realizado — {p.nombre}."
         if adv:
             msg += "  Advertencia: " + " ".join(adv)
@@ -756,7 +1039,7 @@ class Aplicacion(tk.Tk):
 
     def generar_graficas(self):
         if self.calcular():
-            self.nb.select(2)
+            self.nb.select(self.tab_graf)
             self.dibujar_grafica()
 
     def dibujar_grafica(self):
@@ -822,7 +1105,7 @@ class Aplicacion(tk.Tk):
 
     # -------------------------------------------------------- Comparación
     def ir_comparacion(self):
-        self.nb.select(3)
+        self.nb.select(self.tab_comp)
         self.comparar()
 
     def _comunes_desde_caja(self):
@@ -959,7 +1242,11 @@ class Aplicacion(tk.Tk):
                    for j, c in enumerate(self.datos["cajas"])]
             generados = []
             try:
-                generados.append(exportar.exportar_excel(carpeta / "resultados.xlsx", propias, val, txt, comp))
+                hojas = []
+                for j, c in enumerate(self.datos["cajas"]):
+                    rpm_h, par_h = hoja.valores_por_defecto(c)
+                    hojas.append((f"caja {j + 1}", hoja.calcular_hoja(self._caja_para_calculo(c), rpm_h, par_h)))
+                generados.append(exportar.exportar_excel(carpeta / "resultados.xlsx", propias, val, txt, comp, hojas))
             except ImportError:
                 pass
             generados += exportar.exportar_csv(carpeta, propias)
