@@ -13,8 +13,8 @@ from tkinter import filedialog, messagebox, ttk
 from . import analisis, busqueda_online, datos, exportar, graficas, hoja, modelo, multilenguaje, validacion  # noqa: E402
 from .modelo import calcular, diametro_neumatico_mm, relacion_desde_pares  # noqa: E402
 
-FUENTE_UI = "DejaVu Sans" if sys.platform.startswith("linux") else FUENTE_UI
-FUENTE_MONO = "DejaVu Sans Mono" if sys.platform.startswith("linux") else FUENTE_MONO
+FUENTE_UI = "DejaVu Sans" if sys.platform.startswith("linux") else "Segoe UI"
+FUENTE_MONO = "DejaVu Sans Mono" if sys.platform.startswith("linux") else "Consolas"
 
 AZUL = "#101d32"
 ROJO = "#ef5b68"
