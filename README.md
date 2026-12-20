@@ -8,7 +8,8 @@
 ![Windows](https://img.shields.io/badge/Windows-.exe-0078D6?logo=windows&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-binario-FCC624?logo=linux&logoColor=black)
 
-[![Descargar para Windows](https://img.shields.io/badge/⬇_DESCARGAR_.EXE-Windows-2ea44f?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Dodriandx1/Software-para-analisis-de-relaciones-de-transmision-de-cajas-de-cambio/releases/download/windows-latest/AnalisisCajasCambios.exe)
+[![Descargar para Windows](https://img.shields.io/badge/⬇_DESCARGAR-Windows-2ea44f?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest)
+[![Descargar para Linux](https://img.shields.io/badge/⬇_DESCARGAR-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest)
 
 Aplicación de escritorio para **calcular, graficar y comparar tres cajas de cambios automotrices**:
 relaciones de transmisión, régimen del motor, velocidad del vehículo, multiplicación del torque y
@@ -273,7 +274,7 @@ comprueba el SHA-256 y envía el archivo a Microsoft Security Intelligence para 
 positivos. Nunca se debe prometer que un programa puede quedar exento de detección por código.
 
 ### Usuario final (Windows)
-1. Descargue `AnalisisCajasCambios.exe` directamente desde [Releases – Descargar para Windows](https://github.com/Dodriandx1/Software-para-analisis-de-relaciones-de-transmision-de-cajas-de-cambio/releases/tag/windows-latest).
+1. Descargue `AnalisisCajasCambios.exe` directamente desde [Releases – Descargar para Windows](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest).
 2. Ábralo con doble clic. **No necesita instalar Python.**
 3. Si Windows SmartScreen muestra un aviso, pulse *Más información → Ejecutar de todas formas*.
 4. Para usar la validación con MATLAB/Octave debe tener MATLAB o GNU Octave instalado (Octave es gratuito).
@@ -328,4 +329,4 @@ En Windows, con Python 3.10 o superior, ejecuta `build_windows.bat`. En Linux, i
 - **Curso:** Sistemas Automotrices 5-EIA-X — II-GYE-2026
 - **Docente:** ING ERASMO ISRAEL GARCIA OCHOA
 
-Repositorio: [Dodriandx1/Software-para-analisis-de-relaciones-de-transmision-de-cajas-de-cambio](https://github.com/Dodriandx1/Software-para-analisis-de-relaciones-de-transmision-de-cajas-de-cambio)
+Repositorio: [Dodriandx1/GEARLAB](https://github.com/Dodriandx1/GEARLAB)
