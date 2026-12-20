@@ -255,6 +255,22 @@ El botón **Exportar resultados…** crea la carpeta `resultados_cajas` con:
 
 ## Cómo usarlo
 
+### Seguridad de Windows y SmartScreen
+
+El ejecutable se distribuye sin firma digital de editor. Por eso Windows puede mostrar
+Microsoft Defender SmartScreen o una advertencia de aplicación desconocida, especialmente
+en descargas nuevas. **No es correcto desactivar el antivirus ni añadir exclusiones para
+evitar el aviso.** PyInstaller también puede producir falsos positivos heurísticos.
+
+Para reducir advertencias de forma legítima se necesita firmar el ejecutable con un certificado
+de firma de código Authenticode de una entidad de confianza y mantener la reputación de publicación.
+La firma no garantiza que SmartScreen deje de advertir inmediatamente. El flujo de publicación
+incluye un archivo `SHA256SUMS.txt` para comprobar que el ejecutable descargado no fue alterado.
+
+Si Microsoft Defender detecta el archivo, no lo ejecutes ni restaures desde cuarentena a ciegas:
+comprueba el SHA-256 y envía el archivo a Microsoft Security Intelligence para análisis de falsos
+positivos. Nunca se debe prometer que un programa puede quedar exento de detección por código.
+
 ### Usuario final (Windows)
 1. Descargue `AnalisisCajasCambios.exe` directamente desde [Releases – Descargar para Windows](https://github.com/Dodriandx1/Software-para-analisis-de-relaciones-de-transmision-de-cajas-de-cambio/releases/tag/windows-latest).
 2. Ábralo con doble clic. **No necesita instalar Python.**
