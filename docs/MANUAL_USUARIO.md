@@ -33,6 +33,12 @@ En Linux, ejecuta `bash install_linux.sh` desde la carpeta extraída para añadi
      **Validar con MATLAB/Octave**, que ejecuta `matlab/validar_cajas.m` si MATLAB o GNU Octave está instalado.
   7. **Ecuaciones / Acerca de**: modelo matemático y arquitectura del programa.
 
+### Importar datos desde documentación
+
+En **Datos y fuente de la caja…** puedes importar archivos PDF con texto seleccionable, Excel XLSX/XLSM, CSV o TXT. GEARLAB busca relaciones que estén identificadas explícitamente como primera marcha, segunda marcha, reversa o relación del diferencial. Antes de aplicar, muestra un resumen y pide confirmación. Solo sustituye los valores detectados; conserva los demás campos y guarda una copia de respaldo mediante el sistema de datos de usuario.
+
+Los valores importados quedan marcados como **datos de ejemplo / pendientes de verificación**. Revisa el manual original, la motorización, el mercado y el código de transmisión antes de usar los resultados. Los PDF escaneados sin capa de texto requieren OCR, que todavía no está incluido. Los archivos Excel antiguos XLS tampoco están soportados; guarda una copia como XLSX.
+
 ## 3. Flujo de trabajo
 
 1. Elija la caja en el selector.
