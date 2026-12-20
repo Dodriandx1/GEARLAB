@@ -7,9 +7,9 @@ junto al ejecutable, el archivo `cajas_usuario.json`, donde se guardan sus cambi
 
 > Si Windows SmartScreen muestra un aviso, pulse **Más información → Ejecutar de todas formas**.
 
-## 2. Pantalla principal
+En Linux, ejecuta `bash install_linux.sh` desde la carpeta extraída para añadir el icono y el acceso directo al menú de aplicaciones.\n\n## 2. Pantalla principal
 
-- **Encabezado**: nombre del programa, institución y autores (botón **Autores…** para editarlos).
+- **Encabezado**: nombre del programa e identificación académica fija (autor, institución, curso y docente).
 - **Panel izquierdo**:
   - *Caja de cambios*: selector de las tres cajas, datos del vehículo, fuente técnica y aviso si los datos son de ejemplo.
   - *Parámetros del motor*: rpm mínimo, máximo, de referencia y de cambio; torque máximo; curva de torque.
