@@ -74,6 +74,7 @@ Además:
   **Guardar datos** y **Restaurar caja**.
 - **Recálculo automático**: al cambiar un dato se actualizan los resultados y las gráficas.
 - **Validación de datos**: los campos incorrectos se marcan en rojo y el programa explica el error.
+- **Buscador internacional de transmisiones**: consulta fuentes públicas por marca, modelo y año, lee páginas HTML accesibles, detecta relaciones etiquetadas de marchas, reversa y diferencial, muestra las fuentes y permite importar los datos tras confirmación.
 - Aviso visible cuando una caja tiene **datos de ejemplo** que aún no se han verificado.
 - Ventana para registrar la **fuente técnica** (documento y páginas) y los **supuestos** de cada caja.
 
@@ -252,8 +253,7 @@ El botón **Exportar resultados…** crea la carpeta `resultados_cajas` con:
 ## Cómo usarlo
 
 ### Usuario final (Windows)
-1. Descargue `AnalisisCajasCambios.exe` desde la pestaña **Actions** del repositorio, en el último
-   resultado del flujo «Compilar ejecutable de Windows», artefacto **AnalisisCajasCambios-Windows**.
+1. Descargue `AnalisisCajasCambios.exe` directamente desde [Releases – Descargar para Windows](https://github.com/Dodriandx1/Software-para-analisis-de-relaciones-de-transmision-de-cajas-de-cambio/releases/tag/windows-latest).
 2. Ábralo con doble clic. **No necesita instalar Python.**
 3. Si Windows SmartScreen muestra un aviso, pulse *Más información → Ejecutar de todas formas*.
 4. Para usar la validación con MATLAB/Octave debe tener MATLAB o GNU Octave instalado (Octave es gratuito).
