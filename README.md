@@ -11,6 +11,8 @@ Aplicación de escritorio para **calcular, graficar y comparar tres cajas de cam
 relaciones de transmisión, régimen del motor, velocidad del vehículo, multiplicación del torque y
 transición entre marchas.
 
+**Autor:** [Dodriandx1](https://github.com/Dodriandx1)
+
 Proyecto de la **Tarea #1 – EF: Desarrollo de un software para el análisis de relaciones de
 transmisión de cajas de cambios** (Sistemas Automotrices 5-EIA-X, II-GYE-2026).
 
@@ -30,6 +32,7 @@ transmisión de cajas de cambios** (Sistemas Automotrices 5-EIA-X, II-GYE-2026).
 8. [Cómo usarlo](#cómo-usarlo)
 9. [Estructura del proyecto](#estructura-del-proyecto)
 10. [Estado y pendientes](#estado-y-pendientes)
+11. [Autor](#autor)
 
 ---
 
@@ -251,3 +254,11 @@ dependencias, ejecuta las pruebas y deja el ejecutable en la carpeta `dist`.
 - [ ] Cargar los datos reales de las cajas N.º 1, 2 y 3 con sus fuentes técnicas.
 - [ ] Probar el ejecutable en un ordenador distinto al de desarrollo.
 - [ ] Informe técnico en PDF y video demostrativo.
+
+---
+
+## Autor
+
+Desarrollado por **[Dodriandx1](https://github.com/Dodriandx1)**.
+
+Repositorio: [Dodriandx1/Software-para-analisis-de-relaciones-de-transmision-de-cajas-de-cambio](https://github.com/Dodriandx1/Software-para-analisis-de-relaciones-de-transmision-de-cajas-de-cambio)
