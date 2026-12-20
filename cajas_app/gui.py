@@ -972,6 +972,16 @@ class Aplicacion(tk.Tk):
             f"Fuente: {item['titulo']}\n\n¿Deseas continuar?"):
             return
         caja = self.caja
+        vehiculo = caja.get("vehiculo", {})
+        faltan = [etiqueta for clave, etiqueta in (
+            ("motor", "motorización"), ("mercado", "mercado"), ("codigo_transmision", "código de transmisión"))
+            if not str(vehiculo.get(clave, "")).strip()]
+        if faltan:
+            messagebox.showwarning(
+                "Identificación incompleta",
+                "Antes de importar relaciones, completa estos datos en «Datos y fuente de la caja…»: "
+                + ", ".join(faltan) + ". Así evitamos asignar relaciones de otra versión del vehículo.")
+            return
         aplicadas = 0
         for numero, relacion in marchas.items():
             indice = numero - 1
@@ -994,8 +1004,8 @@ class Aplicacion(tk.Tk):
         caja.setdefault("supuestos", [])
         if nota not in caja["supuestos"]:
             caja["supuestos"].append(nota)
-        # Importar una propuesta no equivale a verificarla: conserva la marca de datos de ejemplo
-        # hasta que el usuario contraste motor, mercado y código de transmisión con la fuente primaria.
+        # Una propuesta web siempre queda marcada como no verificada.
+        caja["datos_ejemplo"] = True
         try:
             datos.guardar(self.datos)
         except OSError as exc:
@@ -1663,8 +1673,8 @@ class Aplicacion(tk.Tk):
         d, f = self._dialogo("Datos y fuente de la caja")
         f.columnconfigure(1, weight=1)
         campos = [("nombre", "Nombre de la caja", c), ("marca", "Marca", v), ("modelo", "Modelo", v),
-                  ("anio", "Año", v), ("motor", "Motorización", v), ("codigo_transmision", "Código de transmisión", v),
-                  ("procedencia", "Procedencia", c)]
+                  ("anio", "Año", v), ("motor", "Motorización", v), ("mercado", "Mercado", v),
+                  ("codigo_transmision", "Código de transmisión", v), ("procedencia", "Procedencia", c)]
         vars_ = {}
         for k, (clave, et, dic) in enumerate(campos):
             ttk.Label(f, text=et).grid(row=k, column=0, sticky="w")
