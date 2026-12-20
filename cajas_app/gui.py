@@ -842,23 +842,25 @@ class Aplicacion(tk.Tk):
         resultados.grid(row=2, column=0, sticky="nsew", pady=(0, 10))
         resultados.columnconfigure(0, weight=1)
         resultados.rowconfigure(0, weight=1)
-        cols = ("fuente", "tipo", "marchas", "reversa", "diferencial")
+        cols = ("fuente", "tipo", "marchas", "reversa", "diferencial", "url")
         self.tv_online = ttk.Treeview(resultados, columns=cols, show="headings", height=9,
                                       selectmode="browse")
         for col, titulo, ancho in (
-            ("fuente", "Fuente / documento", 300),
-            ("tipo", "Tipo de fuente", 190),
-            ("marchas", "Relaciones detectadas", 240),
-            ("reversa", "Reversa", 90),
-            ("diferencial", "Diferencial", 110),
+            ("fuente", "Fuente / documento", 240),
+            ("tipo", "Tipo de fuente", 170),
+            ("marchas", "Relaciones detectadas", 190),
+            ("reversa", "Reversa", 75),
+            ("diferencial", "Diferencial", 90),
+            ("url", "Enlace", 260),
         ):
             self.tv_online.heading(col, text=titulo)
-            self.tv_online.column(col, width=ancho, anchor="w" if col == "fuente" else "center")
+            self.tv_online.column(col, width=ancho, anchor="w" if col in ("fuente", "url") else "center")
         self.tv_online.grid(row=0, column=0, sticky="nsew")
         barra = ttk.Scrollbar(resultados, orient="vertical", command=self.tv_online.yview)
         barra.grid(row=0, column=1, sticky="ns")
         self.tv_online.configure(yscrollcommand=barra.set)
         self.tv_online.bind("<<TreeviewSelect>>", self._mostrar_detalle_online)
+        self.tv_online.bind("<Double-1>", lambda _e: self._abrir_fuente_online())
 
         self.txt_detalle_online = tk.Text(resultados, height=4, wrap="word", font=(FUENTE_UI, 9),
                                           bg="#f7f9fc", relief="flat")
@@ -918,20 +920,34 @@ class Aplicacion(tk.Tk):
         if error:
             self.lbl_busqueda_estado.configure(text=f"No se pudo completar la búsqueda: {error}")
             return
+        if not resultados:
+            consulta = f'"{self.busqueda_marca.get().strip()}" "{self.busqueda_modelo.get().strip()}" {self.busqueda_anio.get().strip()} transmission gearbox ratios workshop manual'
+            enlace = "https://www.google.com/search?q=" + quote_plus(consulta)
+            self._online_resultados = [{
+                "titulo": "Abrir búsqueda ampliada en Google",
+                "url": enlace,
+                "fragmento": "El buscador integrado no devolvió documentos en esta consulta. Este enlace abre una búsqueda web ampliada; no representa una ficha técnica ni datos verificados.",
+                "tipo_fuente": "Enlace de búsqueda — no es documento",
+                "marchas": {}, "reversa": None, "diferencial": None,
+            }]
+            item = self._online_resultados[0]
+            self.tv_online.insert("", "end", iid="0", values=(
+                item["titulo"], item["tipo_fuente"], "Sin cifras", "—", "—", item["url"]))
+            self.lbl_busqueda_estado.configure(text="0 documentos encontrados. Se ofrece un enlace para continuar la búsqueda en la web.")
+            self.txt_detalle_online.insert("end", item["fragmento"] + "\n\nEnlace: " + enlace)
+            return
         self._online_resultados = resultados
         for i, item in enumerate(resultados):
             marchas = ", ".join(f"{n}ª: {v:g}" for n, v in sorted(item["marchas"].items())) or "Sin cifras etiquetadas"
             self.tv_online.insert("", "end", iid=str(i), values=(
                 item["titulo"][:90], item.get("tipo_fuente", "Fuente secundaria — verificar"), marchas,
                 f'{item["reversa"]:g}' if item["reversa"] is not None else "—",
-                f'{item["diferencial"]:g}' if item["diferencial"] is not None else "—"))
+                f'{item["diferencial"]:g}' if item["diferencial"] is not None else "—", item["url"]))
         detectados = sum(bool(x["marchas"] or x["reversa"] is not None or x["diferencial"] is not None)
                          for x in resultados)
         self.lbl_busqueda_estado.configure(
-            text=f"{len(resultados)} propuestas encontradas · {detectados} con cifras etiquetadas. Revisa tipo de fuente y documento original.")
-        if not resultados:
-            self.txt_detalle_online.insert("end", "No se encontraron resultados en el buscador. Prueba con el código de transmisión, motor o nombre de mercado.")
-        elif not detectados:
+            text=f"{len(resultados)} documentos/propuestas encontrados · {detectados} con cifras etiquetadas. Revisa la fuente original.")
+        if not detectados:
             self.txt_detalle_online.insert("end", "Se encontraron fuentes, pero sus fragmentos no contienen relaciones claramente etiquetadas. Abre los documentos para revisar las tablas originales.")
 
     def _resultado_online_seleccionado(self):
