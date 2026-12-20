@@ -284,7 +284,8 @@ El manual de usuario completo está en [docs/MANUAL_USUARIO.md](docs/MANUAL_USUA
 ### Usuario final (Linux)
 1. Descarga `GEARLAB-Linux.tar.gz` desde [Releases – Windows y Linux](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest).
 2. Extrae el archivo en una carpeta.
-3. Abre una terminal en esa carpeta y ejecuta `chmod +x GEARLAB && ./GEARLAB`.
+3. Ejecuta `bash install_linux.sh` desde esa carpeta para instalar el icono y el acceso directo en el menú de aplicaciones.
+4. Abre GEARLAB desde el menú o ejecuta `./GEARLAB`.
 
 El binario se compila en Ubuntu 22.04 para favorecer la compatibilidad con distribuciones Linux actuales basadas en glibc.
 
