@@ -82,7 +82,7 @@ class PanelGrafica(ttk.Frame):
 
     def __init__(self, master, figsize=(8, 5)):
         super().__init__(master)
-        self.fig = Figure(figsize=figsize, dpi=100)
+        self.fig = Figure(figsize=figsize, dpi=90)
         self.canvas = FigureCanvasTkAgg(self.fig, master=self)
         barra = NavigationToolbar2Tk(self.canvas, self, pack_toolbar=False)
         barra.update()
@@ -145,8 +145,8 @@ class Aplicacion(tk.Tk):
 
         p = self.datos["proyecto"]
         self.title(f"GEARLAB · Análisis de transmisiones  |  v{p.get('version', '2.0')}")
-        self.geometry("1500x920")
-        self.minsize(1180, 760)
+        self.geometry("1280x800")
+        self.minsize(1024, 680)
         self.configure(background=FONDO)
         self._cargar_icono()
         self._estilos()
