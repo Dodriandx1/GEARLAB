@@ -1,5 +1,7 @@
 # GEARLAB móvil (Android e iOS)
 
+> **Estado: próximamente.** La app móvil está en desarrollo y todavía no tiene descargas publicadas.
+> Se lanzará si el proyecto recibe apoyo.
 Versión móvil nativa de GEARLAB hecha con **Flutter y Dart**. Es una adaptación del programa de escritorio:
 usa el mismo modelo matemático, los mismos datos de las tres cajas y el mismo análisis de las diez
 preguntas. No usa WebView ni PWA y no necesita Python en el teléfono. Los cálculos funcionan sin conexión.

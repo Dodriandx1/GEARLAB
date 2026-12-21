@@ -5,9 +5,6 @@ on:
     paths: ["gearlab_mobile/**", ".github/workflows/movil-flutter.yml", ".github/flutter/**", "cajas_app/**", "datos/**"]
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 env:
   FLUTTER_VERSION: "3.50.3"
 
@@ -105,24 +102,3 @@ jobs:
             entrega/
             capturas_ios/
 
-  publicar:
-    # Solo main publica, en el mismo release que el escritorio y en la misma cola que build-windows.
-    if: ${{ github.ref == 'refs/heads/main' }}
-    needs: [android, ios]
-    runs-on: ubuntu-latest
-    concurrency: { group: publicar-release, cancel-in-progress: false }
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { path: release-assets }
-      - name: Publicar descargas móviles
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: windows-latest
-          files: |
-            release-assets/GEARLAB-movil-Android/GEARLAB-movil.apk
-            release-assets/GEARLAB-movil-Android/GEARLAB-movil.aab
-            release-assets/GEARLAB-movil-Android/SHA256SUMS-movil.txt
-            release-assets/GEARLAB-movil-iOS/entrega/GEARLAB-iOS-sin-firma.zip
-            release-assets/GEARLAB-movil-iOS/entrega/GEARLAB-iOS-simulador.zip
-          fail_on_unmatched_files: true
-          overwrite_files: true

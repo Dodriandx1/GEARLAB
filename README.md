@@ -12,7 +12,7 @@
 [![Descargar para Windows](https://img.shields.io/badge/⬇_DESCARGAR-Windows-2ea44f?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest)
 [![Descargar para macOS](https://img.shields.io/badge/⬇_DESCARGAR-macOS-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest)
 [![Descargar para Linux](https://img.shields.io/badge/⬇_DESCARGAR-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest)
-[![App móvil Android e iOS](https://img.shields.io/badge/📱_APP_MÓVIL-Android_·_iOS-0F9D8A?style=for-the-badge&logo=flutter&logoColor=white)](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest)
+![App móvil Android e iOS — próximamente](https://img.shields.io/badge/📱_APP_MÓVIL-Próximamente-6c757d?style=for-the-badge&logo=flutter&logoColor=white)
 
 Aplicación de escritorio para **calcular, graficar y comparar tres cajas de cambios automotrices**:
 relaciones de transmisión, régimen del motor, velocidad del vehículo, multiplicación del torque y
