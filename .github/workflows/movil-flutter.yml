@@ -1,0 +1,103 @@
+name: GEARLAB móvil (Flutter)
+
+on:
+  push:
+    paths: ["gearlab_mobile/**", ".github/workflows/movil-flutter.yml", ".github/flutter/**", "cajas_app/**", "datos/**"]
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: "3.50.3"
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: gearlab_mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true }
+      - name: La referencia Python está al día
+        run: |
+          pip install -r ../requirements.txt
+          python tool/referencia_python.py
+          git diff --exit-code test/referencia_python.json
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - name: Pruebas (equivalencia Python/Dart e interfaz)
+        run: flutter test
+
+  android:
+    needs: pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true }
+      - name: Compilar APK y AAB
+        working-directory: gearlab_mobile
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
+          mkdir -p ../entrega
+          cp build/app/outputs/flutter-apk/app-release.apk ../entrega/GEARLAB-movil.apk
+          cp build/app/outputs/bundle/release/app-release.aab ../entrega/GEARLAB-movil.aab
+          (cd ../entrega && sha256sum GEARLAB-movil.apk GEARLAB-movil.aab > SHA256SUMS-movil.txt)
+      - uses: actions/upload-artifact@v4
+        with: { name: GEARLAB-movil-Android, path: entrega/ }
+      - name: Activar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: pip install pillow
+      - name: Probar en el emulador Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash .github/flutter/probar_android.sh entrega/GEARLAB-movil.apk capturas_android
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: capturas-android, path: capturas_android/ }
+
+  ios:
+    needs: pruebas
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true }
+      - name: Compilar para el simulador y para dispositivo (sin firma)
+        working-directory: gearlab_mobile
+        run: |
+          flutter build ios --simulator --debug
+          flutter build ios --release --no-codesign
+      - name: Abrir en el simulador de iPhone
+        working-directory: gearlab_mobile
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in d for x in d[k] if 'iPhone' in x['name']][0])")
+          xcrun simctl boot "$UDID"
+          xcrun simctl install "$UDID" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$UDID" ec.edu.uide.gearlab
+          sleep 25
+          mkdir -p ../capturas_ios
+          xcrun simctl io "$UDID" screenshot ../capturas_ios/inicio.png
+          xcrun simctl spawn "$UDID" launchctl list | grep -q ec.edu.uide.gearlab && echo "La app sigue abierta en el simulador."
+          sips -Z 800 -s format jpeg ../capturas_ios/inicio.png --out ../capturas_ios/inicio_reducida.jpg >/dev/null
+          echo "CAPTURA ios_inicio $(base64 -i ../capturas_ios/inicio_reducida.jpg | tr -d '\n')"
+      - name: Empaquetar
+        run: |
+          mkdir -p entrega
+          (cd gearlab_mobile/build/ios/iphoneos && ditto -c -k --keepParent Runner.app ../../../../entrega/GEARLAB-iOS-sin-firma.zip)
+          (cd gearlab_mobile/build/ios/iphonesimulator && ditto -c -k --keepParent Runner.app ../../../../entrega/GEARLAB-iOS-simulador.zip)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GEARLAB-movil-iOS
+          path: |
+            entrega/
+            capturas_ios/
