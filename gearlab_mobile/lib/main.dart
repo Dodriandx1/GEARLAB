@@ -1,122 +1,127 @@
 import 'package:material_ui/material_ui.dart';
 
-void main() {
-  runApp(const MyApp());
+import 'datos/proyecto.dart';
+import 'pantallas/comparar.dart';
+import 'pantallas/exportar.dart';
+import 'pantallas/hoja.dart';
+import 'pantallas/inicio.dart';
+import 'pantallas/lista_graficas.dart';
+import 'pantallas/resultados.dart';
+
+const azulGearlab = Color(0xFF10243B);
+const turquesaGearlab = Color(0xFF0F9D8A);
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final proyecto = Proyecto();
+  await proyecto.cargar(carpeta: await Proyecto.carpetaApp());
+  runApp(GearlabApp(proyecto));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+ThemeData temaGearlab(Brightness brillo) {
+  final esquema = ColorScheme.fromSeed(
+      seedColor: azulGearlab, secondary: turquesaGearlab, brightness: brillo, dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot);
+  return ThemeData(
+    colorScheme: esquema,
+    useMaterial3: true,
+    cardTheme: const CardThemeData(margin: EdgeInsets.symmetric(horizontal: 12, vertical: 6)),
+    appBarTheme: AppBarTheme(
+        backgroundColor: brillo == Brightness.light ? azulGearlab : esquema.surfaceContainer,
+        foregroundColor: Colors.white),
+  );
+}
 
-  // This widget is the root of your application.
+class GearlabApp extends StatelessWidget {
+  final Proyecto proyecto;
+  const GearlabApp(this.proyecto, {super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: proyecto,
+        builder: (context, _) => MaterialApp(
+          title: 'GEARLAB',
+          debugShowCheckedModeBanner: false,
+          theme: temaGearlab(Brightness.light),
+          darkTheme: temaGearlab(Brightness.dark),
+          themeMode: switch (proyecto.tema) { 'claro' => ThemeMode.light, 'oscuro' => ThemeMode.dark, _ => ThemeMode.system },
+          home: Principal(proyecto),
+        ),
+      );
+}
+
+class Principal extends StatefulWidget {
+  final Proyecto proyecto;
+  const Principal(this.proyecto, {super.key});
+  @override
+  State<Principal> createState() => _PrincipalState();
+}
+
+class _PrincipalState extends State<Principal> {
+  int pagina = 0;
+
+  static const destinos = [
+    (Icons.dashboard_outlined, Icons.dashboard, 'Inicio'),
+    (Icons.table_chart_outlined, Icons.table_chart, 'Resultados'),
+    (Icons.show_chart_outlined, Icons.show_chart, 'Gráficas'),
+    (Icons.compare_arrows_outlined, Icons.compare_arrows, 'Comparar'),
+    (Icons.grid_on_outlined, Icons.grid_on, 'Hoja'),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
-  }
-}
-
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    final p = widget.proyecto;
+    final ancho = MediaQuery.sizeOf(context).width >= 720;
+    final cuerpo = switch (pagina) {
+      0 => Inicio(p, alAbrir: (i) => setState(() => pagina = 1)),
+      1 => PantallaResultados(p),
+      2 => ListaGraficas(p),
+      3 => PantallaComparar(p),
+      _ => PantallaHoja(p),
+    };
+    final porCaja = pagina == 1 || pagina == 2 || pagina == 4;
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+        title: const Text('GEARLAB', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.5)),
+        bottom: porCaja
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(52),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: SegmentedButton<int>(
+                    style: SegmentedButton.styleFrom(
+                        backgroundColor: Colors.white12, foregroundColor: Colors.white, selectedBackgroundColor: turquesaGearlab,
+                        selectedForegroundColor: Colors.white),
+                    segments: [for (var i = 0; i < 3; i++) ButtonSegment(value: i, label: Text('Caja ${i + 1}'))],
+                    selected: {p.seleccionada},
+                    onSelectionChanged: (s) => p.seleccionar(s.first),
+                  ),
+                ))
+            : null,
+        actions: [MenuProyecto(p)],
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+      body: SafeArea(
+        child: ancho
+            ? Row(children: [
+                NavigationRail(
+                  selectedIndex: pagina,
+                  onDestinationSelected: (i) => setState(() => pagina = i),
+                  labelType: NavigationRailLabelType.all,
+                  destinations: [
+                    for (final (i, s, t) in destinos) NavigationRailDestination(icon: Icon(i), selectedIcon: Icon(s), label: Text(t))
+                  ],
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: cuerpo),
+              ])
+            : cuerpo,
+      ),
+      bottomNavigationBar: ancho
+          ? null
+          : NavigationBar(
+              selectedIndex: pagina,
+              onDestinationSelected: (i) => setState(() => pagina = i),
+              destinations: [for (final (i, s, t) in destinos) NavigationDestination(icon: Icon(i), selectedIcon: Icon(s), label: t)],
             ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
     );
   }
 }
