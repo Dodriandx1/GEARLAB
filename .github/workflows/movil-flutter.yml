@@ -5,6 +5,9 @@ on:
     paths: ["gearlab_mobile/**", ".github/workflows/movil-flutter.yml", ".github/flutter/**", "cajas_app/**", "datos/**"]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 env:
   FLUTTER_VERSION: "3.50.3"
 
@@ -101,3 +104,38 @@ jobs:
           path: |
             entrega/
             capturas_ios/
+
+  publicar:
+    # Solo main publica; release propio para no pisar las descargas de escritorio.
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    concurrency: { group: publicar-movil, cancel-in-progress: false }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: release-assets }
+      - name: Publicar descargas móviles
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: movil-latest
+          name: Descargas GEARLAB móvil (Android e iOS)
+          body: |
+            App móvil nativa de GEARLAB (Flutter).
+
+            - Android: descarga GEARLAB-movil.apk en el teléfono y ábrelo. Android pedirá permitir
+              "instalar apps de origen desconocido" para el navegador o el gestor de archivos.
+            - GEARLAB-movil.aab es el paquete para subir a Google Play; no se instala directamente.
+            - iOS: GEARLAB-iOS-sin-firma.zip NO se instala directamente en un iPhone; Apple exige firmarlo
+              con una cuenta de desarrollador (Xcode, o AltStore/Sideloadly con tu Apple ID).
+              GEARLAB-iOS-simulador.zip sirve para el simulador de Xcode en una Mac.
+
+            Consulta SHA256SUMS-movil.txt para verificar la descarga de Android.
+          files: |
+            release-assets/GEARLAB-movil-Android/GEARLAB-movil.apk
+            release-assets/GEARLAB-movil-Android/GEARLAB-movil.aab
+            release-assets/GEARLAB-movil-Android/SHA256SUMS-movil.txt
+            release-assets/GEARLAB-movil-iOS/entrega/GEARLAB-iOS-sin-firma.zip
+            release-assets/GEARLAB-movil-iOS/entrega/GEARLAB-iOS-simulador.zip
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          make_latest: false
