@@ -187,7 +187,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: windows-latest
-          name: Descargas GEARLAB para Windows, macOS y Linux
+          name: Descargas GEARLAB para Windows, macOS, Linux, Android e iOS
           body: |
             Versiones compiladas de GEARLAB.
 
@@ -195,6 +195,10 @@ jobs:
             - macOS: GEARLAB-macOS-arm64.zip (Apple Silicon) o GEARLAB-macOS-x86_64.zip (Intel).
               Descomprime, arrastra GEARLAB.app a Aplicaciones y la primera vez ábrela con clic derecho → Abrir.
             - Linux: GEARLAB-Linux.tar.gz, extrae y ejecuta ./GEARLAB.
+            - Android: GEARLAB-movil.apk, descárgalo en el teléfono y ábrelo (permite "instalar apps de origen desconocido").
+              GEARLAB-movil.aab es el paquete para Google Play, no se instala directamente.
+            - iOS: GEARLAB-iOS-sin-firma.zip debe firmarse con una cuenta Apple (Xcode, AltStore o Sideloadly) para instalarse en un iPhone.
+              GEARLAB-iOS-simulador.zip es para el simulador de Xcode en una Mac.
 
             Los binarios se compilan por separado para cada sistema operativo.
             Consulta SHA256SUMS.txt para verificar la integridad de la descarga.

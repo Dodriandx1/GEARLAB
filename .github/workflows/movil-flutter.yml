@@ -106,30 +106,18 @@ jobs:
             capturas_ios/
 
   publicar:
-    # Solo main publica; release propio para no pisar las descargas de escritorio.
+    # Solo main publica, en el mismo release que el escritorio y en la misma cola que build-windows.
     if: ${{ github.ref == 'refs/heads/main' }}
     needs: [android, ios]
     runs-on: ubuntu-latest
-    concurrency: { group: publicar-movil, cancel-in-progress: false }
+    concurrency: { group: publicar-release, cancel-in-progress: false }
     steps:
       - uses: actions/download-artifact@v4
         with: { path: release-assets }
       - name: Publicar descargas móviles
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: movil-latest
-          name: Descargas GEARLAB móvil (Android e iOS)
-          body: |
-            App móvil nativa de GEARLAB (Flutter).
-
-            - Android: descarga GEARLAB-movil.apk en el teléfono y ábrelo. Android pedirá permitir
-              "instalar apps de origen desconocido" para el navegador o el gestor de archivos.
-            - GEARLAB-movil.aab es el paquete para subir a Google Play; no se instala directamente.
-            - iOS: GEARLAB-iOS-sin-firma.zip NO se instala directamente en un iPhone; Apple exige firmarlo
-              con una cuenta de desarrollador (Xcode, o AltStore/Sideloadly con tu Apple ID).
-              GEARLAB-iOS-simulador.zip sirve para el simulador de Xcode en una Mac.
-
-            Consulta SHA256SUMS-movil.txt para verificar la descarga de Android.
+          tag_name: windows-latest
           files: |
             release-assets/GEARLAB-movil-Android/GEARLAB-movil.apk
             release-assets/GEARLAB-movil-Android/GEARLAB-movil.aab
@@ -138,4 +126,3 @@ jobs:
             release-assets/GEARLAB-movil-iOS/entrega/GEARLAB-iOS-simulador.zip
           fail_on_unmatched_files: true
           overwrite_files: true
-          make_latest: false
