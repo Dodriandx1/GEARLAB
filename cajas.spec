@@ -20,7 +20,8 @@ a = Analysis(
         ("matlab/validar_cajas.m", "matlab"),
     ],
     hiddenimports=["matplotlib.backends.backend_tkagg", "matplotlib.backends.backend_pdf", "PIL._tkinter_finder"],
-    excludes=["PyQt5", "PySide6", "PyQt6", "IPython", "pandas", "scipy"],
+    # PIL._avif (~8 MB) no se usa: menos que extraer al iniciar y menos falsos positivos del antivirus.
+    excludes=["PyQt5", "PySide6", "PyQt6", "IPython", "pandas", "scipy", "PIL._avif", "PIL.AvifImagePlugin"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)
