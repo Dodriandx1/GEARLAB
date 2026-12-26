@@ -82,7 +82,7 @@ def exportar_excel(ruta: Path, resultados: list, validacion=None, analisis: str 
         ws.append(["Condiciones", comparacion.get("titulo", "")])
         encabezado(ws, ["Caja", "Marchas", "i 1.ª", "i última", "Abertura", "φ medio", "Caída media [rpm]",
                         "T eje 1.ª [N·m]", "v máx última [km/h]"])
-        for j, r in enumerate(comparacion["resultados"]):
+        for r in comparacion["resultados"]:
             ws.append([r.p.nombre, len(r.marchas), round(r.marchas[0].i_caja, 4), round(r.marchas[-1].i_caja, 4),
                        round(r.abertura, 3), round(r.escalonamiento_medio, 3), round(r.caida_media, 1),
                        round(r.marchas[0].t_rueda_real, 1), round(r.marchas[-1].v_max, 2)])

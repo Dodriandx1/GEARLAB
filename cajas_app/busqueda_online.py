@@ -9,7 +9,6 @@ from html.parser import HTMLParser
 from urllib.parse import parse_qs, unquote, urlencode, urlparse
 from urllib.request import Request, urlopen
 import re
-import time
 
 
 class _ResultadosHTML(HTMLParser):

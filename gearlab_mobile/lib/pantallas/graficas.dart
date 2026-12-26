@@ -227,7 +227,7 @@ class VistaGrafica extends StatelessWidget {
     );
   }
 
-  FlTitlesData _titulos(BuildContext context, {Widget Function(double, TitleMeta)? inferior}) {
+  FlTitlesData _titulos(BuildContext context, double pasoY, {Widget Function(double, TitleMeta)? inferior}) {
     final estilo = Theme.of(context).textTheme.labelSmall;
     return FlTitlesData(
       topTitles: const AxisTitles(),
@@ -235,7 +235,14 @@ class VistaGrafica extends StatelessWidget {
       leftTitles: AxisTitles(
           axisNameWidget: Text(g.ejeY, style: estilo),
           axisNameSize: 18,
-          sideTitles: SideTitles(showTitles: true, reservedSize: 46)),
+          sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 46,
+              interval: pasoY,
+              // fl_chart rotula también el borde (p. ej. 5.3) aunque no sea múltiplo del paso y se encima.
+              getTitlesWidget: (v, meta) => (v == meta.max || v == meta.min) && ((v / pasoY) - (v / pasoY).round()).abs() > 1e-6
+                  ? const SizedBox.shrink()
+                  : defaultGetTitle(v, meta))),
       bottomTitles: AxisTitles(
           axisNameWidget: Text(g.ejeX, style: estilo),
           axisNameSize: 18,
@@ -267,7 +274,7 @@ class VistaGrafica extends StatelessWidget {
         maxY: (ymax / paso).ceil() * paso + paso * 0.3,
         gridData: FlGridData(drawVerticalLine: false, horizontalInterval: paso),
         borderData: FlBorderData(show: false),
-        titlesData: _titulos(context,
+        titlesData: _titulos(context, paso,
             inferior: (v, meta) => SideTitleWidget(
                 meta: meta,
                 child: Text(v.toInt() < g.etiquetas.length ? g.etiquetas[v.toInt()] : '',
@@ -297,7 +304,7 @@ class VistaGrafica extends StatelessWidget {
         maxY: (ymax / pasoY).ceil() * pasoY,
         gridData: FlGridData(horizontalInterval: pasoY, verticalInterval: pasoX),
         borderData: FlBorderData(show: false),
-        titlesData: _titulos(context),
+        titlesData: _titulos(context, pasoY),
         lineBarsData: [
           for (final s in g.lineas)
             LineChartBarData(

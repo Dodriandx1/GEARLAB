@@ -24,6 +24,8 @@ ThemeData temaGearlab(Brightness brillo) {
   return ThemeData(
     colorScheme: esquema,
     useMaterial3: true,
+    // Etiquetas más pequeñas para que «Resultados» quepa en una línea en teléfonos de 320 dp.
+    navigationBarTheme: const NavigationBarThemeData(labelTextStyle: WidgetStatePropertyAll(TextStyle(fontSize: 11))),
     cardTheme: const CardThemeData(margin: EdgeInsets.symmetric(horizontal: 12, vertical: 6)),
     appBarTheme: AppBarTheme(
         backgroundColor: brillo == Brightness.light ? azulGearlab : esquema.surfaceContainer,

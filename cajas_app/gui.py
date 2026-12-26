@@ -703,7 +703,7 @@ class Aplicacion(tk.Tk):
             ["Ring (rin) [pulg]", f"{n['rin']:g}", ""],
             ["Ancho [mm]", f"{n['ancho']:g}", ""],
             ["Relación de aspecto [%]", f"{n['perfil']:g}", ""],
-            ["R nominal [mm]", f"{r['r_nominal']:.1f}", f"rin·25.4/2 + ancho·perfil/100"],
+            ["R nominal [mm]", f"{r['r_nominal']:.1f}", "rin·25.4/2 + ancho·perfil/100"],
             ["R estático [mm]", f"{r['r_estatico']:.3f}", f"{fe:g} · R nominal"],
             ["R dinámico [mm]", f"{r['r_dinamico']:.3f}",
              "radio manual" if n.get("radio_manual") else f"{fd:g} · R nominal  (se usa en Vv)"]],
