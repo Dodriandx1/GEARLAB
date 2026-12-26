@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -82,31 +83,37 @@ def descargar_exe(destino: Path, timeout: float = 120) -> Path:
     return destino
 
 
-def script_reemplazo(nuevo: Path, actual: Path) -> str:
-    """Script .bat que espera a que el .exe quede libre, lo reemplaza y lo vuelve a abrir.
+# Las rutas van en variables de entorno (Unicode): escritas dentro del .bat se estropean si llevan
+# ñ o tildes, porque cmd.exe lee el archivo con la página de códigos de la consola.
+SCRIPT_REEMPLAZO = (
+    "@echo off\r\n"
+    "set n=0\r\n"
+    ":mover\r\n"
+    'move /y "%GEARLAB_NUEVO%" "%GEARLAB_ACTUAL%" >nul 2>&1 && goto abrir\r\n'
+    "set /a n+=1\r\n"
+    'if %n% geq 60 (del "%GEARLAB_NUEVO%" >nul 2>&1 & goto abrir)\r\n'
+    "ping -n 2 127.0.0.1 >nul\r\n"
+    "goto mover\r\n"
+    ":abrir\r\n"
+    'start "" "%GEARLAB_ACTUAL%"\r\n'
+    'del "%~f0"\r\n'
+)
+"""Espera a que el .exe quede libre (el ejecutable de un solo archivo tarda en liberarse al cerrar),
+lo reemplaza y lo vuelve a abrir. Tras ~60 s sin lograrlo (p. ej. sin permisos) borra la descarga."""
 
-    Reintenta el reemplazo durante ~60 s: el ejecutable de un solo archivo tarda un momento en
-    liberarse al cerrar. Si no lo logra (p. ej. sin permisos), borra la descarga y abre el actual.
-    """
-    return (
-        "@echo off\r\n"
-        "set n=0\r\n"
-        ":mover\r\n"
-        f'move /y "{nuevo}" "{actual}" >nul 2>&1 && goto abrir\r\n'
-        "set /a n+=1\r\n"
-        f'if %n% geq 60 (del "{nuevo}" >nul 2>&1 & goto abrir)\r\n'
-        "ping -n 2 127.0.0.1 >nul\r\n"
-        "goto mover\r\n"
-        ":abrir\r\n"
-        f'start "" "{actual}"\r\n'
-        'del "%~f0"\r\n'
-    )
+
+def ejecutar_reemplazo(nuevo: Path, actual: Path, esperar: bool = False) -> None:
+    script = Path(tempfile.mkdtemp(prefix="gearlab_")) / "actualizar.bat"
+    script.write_text(SCRIPT_REEMPLAZO, encoding="ascii")
+    entorno = {**os.environ, "GEARLAB_NUEVO": str(nuevo), "GEARLAB_ACTUAL": str(actual)}
+    orden = ["cmd", "/c", str(script)]
+    if esperar:
+        subprocess.run(orden, env=entorno, check=True, timeout=90)
+    else:
+        subprocess.Popen(orden, env=entorno, close_fds=True,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def instalar_y_reiniciar(nuevo: Path) -> None:
     """Cuando el programa se cierre, reemplaza el .exe por el nuevo y lo vuelve a abrir."""
-    script = Path(tempfile.gettempdir()) / "gearlab_actualizar.bat"
-    # cmd.exe lee los .bat con la página de códigos OEM (rutas con ñ o tildes).
-    script.write_text(script_reemplazo(nuevo, Path(sys.executable)), encoding="oem")
-    subprocess.Popen(["cmd", "/c", str(script)], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                     close_fds=True)
+    ejecutar_reemplazo(nuevo, Path(sys.executable))

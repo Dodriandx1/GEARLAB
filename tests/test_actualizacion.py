@@ -42,21 +42,18 @@ def test_descarga_con_hash_incorrecto_no_escribe_nada(tmp_path, monkeypatch):
 
 @pytest.mark.skipif(__import__("sys").platform != "win32", reason="El reemplazo usa cmd.exe")
 def test_script_reemplaza_y_vuelve_a_abrir_en_windows(tmp_path):
-    import subprocess
     import time
     carpeta = tmp_path / "Peñafiel con espacios"
     carpeta.mkdir()
     marca = carpeta / "abierto.txt"
     actual, nuevo = carpeta / "programa.cmd", carpeta / "nuevo.cmd"
-    actual.write_text("@echo vieja>\"%~dp0abierto.txt\"\r\n", encoding="oem")
-    nuevo.write_text("@echo nueva>\"%~dp0abierto.txt\"\r\n", encoding="oem")
-    script = tmp_path / "act.bat"
-    script.write_text(actualizacion.script_reemplazo(nuevo, actual), encoding="oem")
-    subprocess.run(["cmd", "/c", str(script)], check=True, timeout=30)
+    actual.write_text('@echo vieja>"%~dp0abierto.txt"\r\n', encoding="ascii")
+    nuevo.write_text('@echo nueva>"%~dp0abierto.txt"\r\n', encoding="ascii")
+    actualizacion.ejecutar_reemplazo(nuevo, actual, esperar=True)
     for _ in range(50):
         if marca.exists():
             break
         time.sleep(0.2)
     assert not nuevo.exists()
-    assert "nueva" in actual.read_text(encoding="oem")
-    assert marca.read_text(encoding="oem").strip() == "nueva"
+    assert "nueva" in actual.read_text(encoding="ascii")
+    assert marca.read_text(encoding="ascii").strip() == "nueva"
