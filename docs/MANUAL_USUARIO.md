@@ -77,8 +77,11 @@ Los valores importados quedan marcados como **datos de ejemplo / pendientes de v
 3. Los campos con datos no válidos se marcan en rojo y se explica el error.
 4. Revise **Resultados** y **Gráficas**.
 5. Use **Comparación** para analizar las tres cajas.
-6. **Guardar datos** conserva los cambios para la próxima vez.
-7. **Exportar resultados…** crea la carpeta `resultados_cajas` con: `resultados.xlsx`, CSV por caja,
+6. **Guardar datos** conserva los cambios para la próxima vez. Si cierra la ventana con cambios sin
+   guardar, el programa pregunta si quiere guardarlos (**Sí**, **No** o **Cancelar** para seguir trabajando).
+7. **Informe completo en PDF…** genera el informe para entregar: portada, datos de las 3 cajas, las 8
+   gráficas, la validación y las respuestas a las 10 preguntas.
+8. **Exportar resultados…** crea la carpeta `resultados_cajas` con: `informe_GEARLAB.pdf`, `resultados.xlsx`, CSV por caja,
    `analisis_comparativo.txt`, `graficas/` (PNG y PDF), `reporte_interactivo.html` y los archivos para MATLAB.
 
 ## 4. Validación en MATLAB / Octave (opcional)

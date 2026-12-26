@@ -96,7 +96,8 @@ SCRIPT_REEMPLAZO = (
     "goto mover\r\n"
     ":abrir\r\n"
     'start "" "%GEARLAB_ACTUAL%"\r\n'
-    'del "%~f0"\r\n'
+    # «(goto)» termina el script antes de borrarlo; un «del» suelto deja a cmd sin archivo y da error.
+    '(goto) 2>nul & del "%~f0"\r\n'
 )
 """Espera a que el .exe quede libre (el ejecutable de un solo archivo tarda en liberarse al cerrar),
 lo reemplaza y lo vuelve a abrir. Tras ~60 s sin lograrlo (p. ej. sin permisos) borra la descarga."""
@@ -108,7 +109,7 @@ def ejecutar_reemplazo(nuevo: Path, actual: Path, esperar: bool = False) -> None
     entorno = {**os.environ, "GEARLAB_NUEVO": str(nuevo), "GEARLAB_ACTUAL": str(actual)}
     orden = ["cmd", "/c", str(script)]
     if esperar:
-        subprocess.run(orden, env=entorno, check=True, timeout=90)
+        subprocess.run(orden, env=entorno, timeout=90)
     else:
         subprocess.Popen(orden, env=entorno, close_fds=True,
                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

@@ -1,6 +1,7 @@
 """Interfaz gráfica (Tkinter + Matplotlib) del software de análisis de cajas de cambios."""
 from __future__ import annotations
 
+import json
 import re
 import sys
 import threading
@@ -11,7 +12,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 import tkinter.font as tkfont
 
-from . import actualizacion, analisis, datos, exportar, graficas, hoja, modelo, multilenguaje, tema, validacion, importacion_documentos  # noqa: E402
+from . import actualizacion, analisis, datos, exportar, graficas, hoja, informe_pdf, modelo, multilenguaje, tema, validacion, importacion_documentos  # noqa: E402
 from .modelo import calcular, diametro_neumatico_mm, relacion_desde_pares  # noqa: E402
 
 if sys.platform == "win32":
@@ -241,8 +242,14 @@ class Aplicacion(tk.Tk):
         self._cargar_icono()
         self._estilos()
         self._construir()
-        self.cargar_caja(0)
+        # Pasar cada caja por el formulario normaliza sus datos (p. ej. i_d recalculada desde los dientes),
+        # así la huella de «sin cambios» no detecta diferencias que el usuario no hizo.
+        for i in reversed(range(len(self.datos["cajas"]))):
+            self.cargar_caja(i)
+            self._leer_formulario()
         self.calcular(silencioso=True)
+        self._guardado = self._firma()
+        self.protocol("WM_DELETE_WINDOW", self.al_cerrar)
         if self.nombre_tema != "claro":
             self.aplicar_tema(self.pref_tema, guardar=False)
         self.bind("<Configure>", self._al_redimensionar_ventana, add="+")
@@ -465,9 +472,11 @@ class Aplicacion(tk.Tk):
             row=2, column=1, sticky="ew", padx=1, pady=1)
         ttk.Button(lf, text="Abrir reporte interactivo (HTML/JavaScript)", command=self.reporte_html).grid(
             row=3, column=0, columnspan=2, sticky="ew", padx=1, pady=1)
+        ttk.Button(lf, text="Informe completo en PDF…", command=self.informe_pdf).grid(
+            row=4, column=0, columnspan=2, sticky="ew", padx=1, pady=1)
         self.auto = tk.BooleanVar(value=True)
         ttk.Checkbutton(lf, text="Recalcular automáticamente al editar", variable=self.auto).grid(
-            row=4, column=0, columnspan=2, sticky="w", pady=(4, 0))
+            row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
 
     # --------------------------------------------------------- Pestañas
     def _tab_relaciones(self):
@@ -1619,15 +1628,42 @@ class Aplicacion(tk.Tk):
         self.calcular(silencioso=True)
         self.dibujar_grafica()
 
-    def guardar(self):
+    def guardar(self) -> bool:
         if self._leer_formulario():
             messagebox.showerror("Guardar", "Hay datos no válidos; corríjalos antes de guardar.")
-            return
+            return False
         try:
             ruta = datos.guardar(self.datos)
             self.estado.set(f"Datos guardados en {ruta}")
         except OSError as e:
             messagebox.showerror("Guardar", f"No se pudo guardar: {e}")
+            return False
+        self._guardado = self._firma()
+        return True
+
+    def _firma(self) -> str:
+        """Huella de los datos para saber si hay cambios sin guardar (800 y 800.0 cuentan igual)."""
+        def normal(x):
+            if isinstance(x, dict):
+                return {k: normal(v) for k, v in x.items()}
+            if isinstance(x, (list, tuple)):
+                return [normal(v) for v in x]
+            if isinstance(x, int) and not isinstance(x, bool):
+                return float(x)
+            return x
+        return json.dumps(normal(self.datos), sort_keys=True, ensure_ascii=False, default=str)
+
+    def hay_cambios_sin_guardar(self) -> bool:
+        self._leer_formulario()  # incorpora lo que esté escrito en el formulario
+        return self._firma() != self._guardado
+
+    def al_cerrar(self):
+        if self.hay_cambios_sin_guardar():
+            r = messagebox.askyesnocancel("Cambios sin guardar", "Hay cambios en los datos de las cajas que no se "
+                                          "han guardado.\n\n¿Guardarlos antes de salir?")
+            if r is None or (r and not self.guardar()):
+                return  # Cancelar, o no se pudo guardar: la ventana sigue abierta
+        self.destroy()
 
     def restaurar(self):
         if not messagebox.askyesno("Restaurar", "¿Restaurar los valores predeterminados de esta caja? "
@@ -1781,15 +1817,8 @@ class Aplicacion(tk.Tk):
             carpeta.mkdir(parents=True, exist_ok=True)
             self.config(cursor="watch")
             self.update_idletasks()
-            propias = [calcular(datos.parametros_desde_caja(self._caja_para_calculo(c))) for c in self.datos["cajas"]]
-            try:
-                lista = self.calcular_comparacion()
-                comp = {"titulo": self.titulo_comp, "resultados": lista}
-                txt = analisis.generar_informe(lista, self.titulo_comp)
-            except ValueError:
-                comp, txt = None, ""
-            val = [(f"Caja {j + 1}", validacion.validar(self._caja_para_calculo(c)))
-                   for j, c in enumerate(self.datos["cajas"])]
+            cajas_calc, propias, validaciones, comp, txt = self._datos_informe()
+            val = [(f"Caja {j + 1}", v) for j, v in enumerate(validaciones)]
             generados = []
             try:
                 hojas = []
@@ -1803,10 +1832,11 @@ class Aplicacion(tk.Tk):
             if txt:
                 (carpeta / "analisis_comparativo.txt").write_text(txt, encoding="utf-8")
             generados.append(exportar.exportar_graficas(carpeta / "graficas", propias, comp))
-            cajas_calc = [self._caja_para_calculo(c) for c in self.datos["cajas"]]
             multilenguaje.generar_reporte_html(carpeta / "reporte_interactivo.html", self.datos["proyecto"],
                                                cajas_calc, txt)
             exportar.exportar_validacion_csv(carpeta / "validacion_python.csv", cajas_calc)
+            informe_pdf.generar(carpeta / "informe_GEARLAB.pdf", self.datos["proyecto"], cajas_calc, propias,
+                                validaciones, txt, comp, actualizacion.version_instalada())
             datos.guardar({"proyecto": self.datos["proyecto"], "cajas": cajas_calc}, carpeta / "cajas_exportadas.json")
         except Exception as e:  # noqa: BLE001
             messagebox.showerror("Exportar", f"No se pudo exportar: {e}")
@@ -1815,11 +1845,48 @@ class Aplicacion(tk.Tk):
             self.config(cursor="")
         self.estado.set(f"Resultados exportados en {carpeta}")
         messagebox.showinfo("Exportar", "Se exportaron los resultados en:\n" + str(carpeta) +
-                            "\n\n• resultados.xlsx (parámetros, resultados, curvas, comparación, validación)"
+                            "\n\n• informe_GEARLAB.pdf (informe completo para entregar)"
+                            "\n• resultados.xlsx (parámetros, resultados, curvas, comparación, validación)"
                             "\n• resultados_cajaN.csv\n• analisis_comparativo.txt"
                             "\n• reporte_interactivo.html (JavaScript, se abre en el navegador)"
                             "\n• validacion_python.csv + cajas_exportadas.json (para MATLAB/Octave)"
                             "\n• graficas/ (PNG de cada gráfica y graficas.pdf)")
+
+    def _datos_informe(self):
+        """Datos de las 3 cajas para exportar: cajas, resultados propios, validación, comparación e informe."""
+        cajas_calc = [self._caja_para_calculo(c) for c in self.datos["cajas"]]
+        propias = [calcular(datos.parametros_desde_caja(c)) for c in cajas_calc]
+        try:
+            lista = self.calcular_comparacion()
+            comp = {"titulo": self.titulo_comp, "resultados": lista}
+            txt = analisis.generar_informe(lista, self.titulo_comp)
+        except ValueError:
+            comp, txt = None, ""
+        return cajas_calc, propias, [validacion.validar(c) for c in cajas_calc], comp, txt
+
+    def informe_pdf(self):
+        if not self.calcular():
+            return
+        ruta = filedialog.asksaveasfilename(defaultextension=".pdf", filetypes=[("PDF", "*.pdf")],
+                                            initialfile="informe_GEARLAB.pdf",
+                                            title="Guardar el informe completo en PDF")
+        if not ruta:
+            return
+        self.config(cursor="watch")
+        self.estado.set("Generando el informe PDF…")
+        self.update_idletasks()
+        try:
+            cajas_calc, propias, validaciones, comp, txt = self._datos_informe()
+            informe_pdf.generar(Path(ruta), self.datos["proyecto"], cajas_calc, propias, validaciones, txt, comp,
+                                actualizacion.version_instalada())
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror("Informe PDF", f"No se pudo generar el informe: {e}")
+            return
+        finally:
+            self.config(cursor="")
+        self.estado.set(f"Informe PDF guardado en {ruta}")
+        if messagebox.askyesno("Informe PDF", f"Informe guardado en:\n{ruta}\n\n¿Abrirlo ahora?"):
+            webbrowser.open(Path(ruta).resolve().as_uri())
 
     def reporte_html(self):
         if not self.calcular():

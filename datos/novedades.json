@@ -3,9 +3,10 @@
     "version": "2.1",
     "fecha": "2026-12-26",
     "cambios": [
+      "Informe completo en PDF con un clic: portada, datos de las 3 cajas, las 8 gráficas, validación y respuestas a las 10 preguntas.",
+      "Aviso al cerrar si hay cambios sin guardar (Guardar, No guardar o Cancelar).",
       "El programa avisa cuando hay una versión nueva y muestra sus mejoras.",
       "En Windows, la actualización se descarga e instala sola con un clic.",
-      "Botón «Buscar actualizaciones» en el encabezado.",
       "Correcciones menores de código."
     ]
   },

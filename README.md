@@ -296,8 +296,13 @@ El programa se valida de cuatro formas:
 
 ## Exportación de resultados
 
+El botón **Informe completo en PDF…** genera un solo documento listo para entregar. Incluye la portada
+(institución, curso, autor y docente), los datos y resultados de las 3 cajas, las 8 gráficas, la validación
+analítica y las respuestas a las 10 preguntas. Las cajas con datos de ejemplo aparecen marcadas.
+
 El botón **Exportar resultados…** crea la carpeta `resultados_cajas` con:
 
+- `informe_GEARLAB.pdf`: el mismo informe completo.
 - `resultados.xlsx`: parámetros, resultados por marcha, curvas, hoja en formato del docente,
   comparación, validación y análisis.
 - `resultados_caja1/2/3.csv`.
