@@ -359,6 +359,24 @@ El binario se compila en Ubuntu 22.04 para favorecer la compatibilidad con distr
 
 Los scripts de escritorio instalan dependencias, ejecutan las pruebas y generan el programa nativo en `dist`.
 
+### Actualizaciones
+
+Al abrirse, GEARLAB comprueba en segundo plano si hay una versión nueva en
+[Releases](https://github.com/Dodriandx1/GEARLAB/releases/tag/windows-latest). Si la hay, muestra una ventana
+con las mejoras nuevas. Sin conexión no muestra nada. También se puede comprobar con
+**Buscar actualizaciones**, en el encabezado.
+
+- **Windows**: **Actualizar ahora** descarga el nuevo `.exe`, comprueba su SHA-256, reemplaza el anterior y
+  vuelve a abrir el programa. Si la carpeta del programa no permite escribir (por ejemplo, *Archivos de
+  programa*), abre la página de descarga.
+- **macOS y Linux**: **Descargar** abre la página de descarga.
+
+Los datos guardados de las cajas no se pierden al actualizar.
+
+**Publicar una versión nueva:** añade al inicio de [`datos/novedades.json`](datos/novedades.json) una
+entrada con un número de versión mayor y la lista de mejoras, y sube el cambio a `main`. El CI compila los
+programas y publica `novedades.json` junto a ellos. Los programas instalados avisarán de la versión nueva.
+
 ---
 
 ## Estructura del proyecto

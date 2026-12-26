@@ -117,12 +117,14 @@ jobs:
           (cd entrega && sha256sum GEARLAB > SHA256SUMS.txt)
           tar -czf GEARLAB-Linux.tar.gz -C entrega .
           cp GEARLAB-Linux.tar.gz entrega/
+          # Nombre propio: el SHA256SUMS.txt del release es el de Windows (lo usa el actualizador).
+          sha256sum GEARLAB-Linux.tar.gz > entrega/SHA256SUMS-Linux.txt
       - uses: actions/upload-artifact@v4
         with:
           name: GEARLAB-Linux
           path: |
             entrega/GEARLAB-Linux.tar.gz
-            entrega/SHA256SUMS.txt
+            entrega/SHA256SUMS-Linux.txt
 
   macos:
     needs: pruebas
@@ -180,6 +182,7 @@ jobs:
       group: publicar-release
       cancel-in-progress: false
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
@@ -197,13 +200,15 @@ jobs:
             - Linux: GEARLAB-Linux.tar.gz, extrae y ejecuta ./GEARLAB.
 
             Los binarios se compilan por separado para cada sistema operativo.
-            Consulta SHA256SUMS.txt para verificar la integridad de la descarga.
+            Consulta SHA256SUMS.txt (Windows), SHA256SUMS-Linux.txt y SHA256SUMS-macOS-*.txt para verificar la descarga.
+            El programa avisa solo cuando hay una versión nueva (novedades.json).
           files: |
             release-assets/GEARLAB-Windows/AnalisisCajasCambios.exe
             release-assets/GEARLAB-Windows/SHA256SUMS.txt
             release-assets/GEARLAB-Windows/MANUAL_USUARIO.md
             release-assets/GEARLAB-Linux/GEARLAB-Linux.tar.gz
-            release-assets/GEARLAB-Linux/SHA256SUMS.txt
+            release-assets/GEARLAB-Linux/SHA256SUMS-Linux.txt
+            datos/novedades.json
             release-assets/GEARLAB-macOS-*/GEARLAB-macOS-*.zip
             release-assets/GEARLAB-macOS-*/SHA256SUMS-macOS-*.txt
           fail_on_unmatched_files: false

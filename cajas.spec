@@ -11,6 +11,7 @@ a = Analysis(
         ("assets/icono.ico", "assets"),
         ("assets/icono.png", "assets"),
         ("datos/cajas_predeterminadas.json", "datos"),
+        ("datos/novedades.json", "datos"),
         ("web/plantilla.html", "web"),
         ("web/estilo.css", "web"),
         ("web/modelo.js", "web"),
@@ -47,7 +48,7 @@ if sys.platform == "darwin":
         info_plist={
             "CFBundleName": "GEARLAB",
             "CFBundleDisplayName": "GEARLAB",
-            "CFBundleShortVersionString": "2.0",
+            "CFBundleShortVersionString": "2.1",
             "NSHighResolutionCapable": True,
             "NSRequiresAquaSystemAppearance": False,   # admite el modo oscuro de macOS
             "LSMinimumSystemVersion": "11.0",

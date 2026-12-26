@@ -56,6 +56,13 @@ En macOS, descomprime `GEARLAB-macOS-arm64.zip` (chip Apple) o `GEARLAB-macOS-x8
   **▶ Condiciones**. Las gráficas se vuelven a dibujar al terminar de cambiar el tamaño, con letra
   proporcional al espacio, para que no se amontonen.
 
+### Actualizaciones
+
+Al abrir el programa, si hay una versión nueva aparece la ventana **Hay una actualización** con sus mejoras.
+En Windows, **Actualizar ahora** la descarga, la instala y vuelve a abrir GEARLAB. En macOS y Linux,
+**Descargar** abre la página de descarga. También puedes pulsar **Buscar actualizaciones** en el encabezado.
+Tus datos guardados se conservan.
+
 ### Importar datos desde documentación
 
 En **Datos y fuente de la caja…** puedes importar archivos PDF con texto seleccionable, Excel XLSX/XLSM, CSV o TXT. GEARLAB busca relaciones que estén identificadas explícitamente como primera marcha, segunda marcha, reversa o relación del diferencial. Antes de aplicar, muestra un resumen y pide confirmación. Solo sustituye los valores detectados; conserva los demás campos y guarda una copia de respaldo mediante el sistema de datos de usuario.

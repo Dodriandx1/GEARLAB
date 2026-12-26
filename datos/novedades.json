@@ -1,0 +1,21 @@
+[
+  {
+    "version": "2.1",
+    "fecha": "2026-12-26",
+    "cambios": [
+      "El programa avisa cuando hay una versión nueva y muestra sus mejoras.",
+      "En Windows, la actualización se descarga e instala sola con un clic.",
+      "Botón «Buscar actualizaciones» en el encabezado.",
+      "Correcciones menores de código."
+    ]
+  },
+  {
+    "version": "2.0",
+    "fecha": "2026-12-20",
+    "cambios": [
+      "Versiones para Windows, macOS y Linux.",
+      "Selector de apariencia clara, oscura o según el sistema.",
+      "Diseño adaptable a pantalla dividida."
+    ]
+  }
+]

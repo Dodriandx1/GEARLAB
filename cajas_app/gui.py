@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import sys
+import threading
 import webbrowser
 from urllib.parse import quote_plus
 import tkinter as tk
@@ -10,7 +11,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 import tkinter.font as tkfont
 
-from . import analisis, datos, exportar, graficas, hoja, modelo, multilenguaje, tema, validacion, importacion_documentos  # noqa: E402
+from . import actualizacion, analisis, datos, exportar, graficas, hoja, modelo, multilenguaje, tema, validacion, importacion_documentos  # noqa: E402
 from .modelo import calcular, diametro_neumatico_mm, relacion_desde_pares  # noqa: E402
 
 if sys.platform == "win32":
@@ -223,8 +224,7 @@ class Aplicacion(tk.Tk):
         self.titulo_comp = ""
         self.sel_marchas: list[tk.BooleanVar] = []
 
-        p = self.datos["proyecto"]
-        self.title(f"GEARLAB · Análisis de transmisiones  |  v{p.get('version', '2.0')}")
+        self.title(f"GEARLAB · Análisis de transmisiones  |  v{actualizacion.version_instalada()}")
         self.geometry("1280x800")
         # Tamaño mínimo pequeño: la ventana puede ocupar media pantalla (pantalla dividida).
         self.minsize(720, 500)
@@ -248,6 +248,7 @@ class Aplicacion(tk.Tk):
         self.bind("<Configure>", self._al_redimensionar_ventana, add="+")
         if self.pref_tema == "sistema":
             self.after(5000, self._vigilar_tema_sistema)
+        self.after(3000, lambda: self.buscar_actualizaciones(silencioso=True))
 
     # ------------------------------------------------------------------ UI
     def _estilos(self):
@@ -341,6 +342,8 @@ class Aplicacion(tk.Tk):
         self.cb_tema.pack()
         self.cb_tema.bind("<<ComboboxSelected>>",
                           lambda e: self.aplicar_tema(tema.OPCIONES[self.cb_tema.get()]))
+        ttk.Button(tem, text="Buscar actualizaciones", style="Cab.TButton",
+                   command=self.buscar_actualizaciones).pack(pady=(4, 0), fill="x")
         # El subtítulo se ajusta al ancho disponible en lugar de cortarse.
         def ajustar_cabecera(e):
             libre = max(200, e.width - self.btn_panel.winfo_width() - tem.winfo_width() - 60)
@@ -1874,6 +1877,109 @@ class Aplicacion(tk.Tk):
         self.estado.set(f"Validación cruzada con {nombre} completada.")
 
     # ------------------------------------------------------------ Diálogos
+    # ------------------------------------------------------------ actualizaciones
+    def buscar_actualizaciones(self, silencioso=False):
+        """Consulta GitHub en segundo plano para no congelar la ventana."""
+        if not silencioso:
+            self.estado.set("Buscando actualizaciones…")
+
+        self._en_segundo_plano(
+            lambda: actualizacion.pendientes(actualizacion.novedades_remotas(), actualizacion.version_instalada()),
+            lambda nuevas, error: self._resultado_actualizacion(nuevas or [], error, silencioso))
+
+    def _en_segundo_plano(self, trabajo, al_terminar):
+        """Ejecuta ``trabajo`` en un hilo; Tk solo se toca desde el hilo principal (sondeo con after)."""
+        caja = {}
+
+        def hilo():
+            try:
+                caja["ok"] = trabajo()
+            except Exception as e:  # noqa: BLE001  (sin conexión, GitHub caído, disco lleno…)
+                caja["error"] = e
+
+        t = threading.Thread(target=hilo, daemon=True)
+        t.start()
+
+        def revisar():
+            if t.is_alive():
+                self.after(200, revisar)
+            else:
+                al_terminar(caja.get("ok"), caja.get("error"))
+
+        self.after(200, revisar)
+
+    def _resultado_actualizacion(self, nuevas, error, silencioso):
+        if error is not None:
+            if not silencioso:
+                self.estado.set("No se pudo comprobar si hay actualizaciones.")
+                messagebox.showwarning("Actualizaciones", "No se pudo conectar con GitHub para comprobar "
+                                       f"si hay una versión nueva.\n\n{error}")
+            return
+        if not nuevas:
+            if not silencioso:
+                self.estado.set("GEARLAB está actualizado.")
+                messagebox.showinfo("Actualizaciones", f"Ya tiene la última versión "
+                                    f"(v{actualizacion.version_instalada()}).")
+            return
+        self.estado.set(f"Hay una versión nueva disponible: v{nuevas[0]['version']}.")
+        self._dialogo_actualizacion(nuevas)
+
+    def _dialogo_actualizacion(self, nuevas):
+        if getattr(self, "_dlg_act", None) is not None and self._dlg_act.winfo_exists():
+            self._dlg_act.lift()
+            return
+        d, f = self._dialogo("Hay una actualización")
+        self._dlg_act = d
+        ttk.Label(f, text=f"GEARLAB v{nuevas[0]['version']} está disponible",
+                  font=(FUENTE_UI, 13, "bold")).pack(anchor="w")
+        ttk.Label(f, text=f"Versión instalada: v{actualizacion.version_instalada()}").pack(anchor="w", pady=(0, 8))
+        txt = tk.Text(f, width=64, height=9, wrap="word", relief="flat", font=(FUENTE_UI, 10))
+        for v in nuevas:
+            txt.insert("end", f"Novedades de la v{v['version']}" + (f" ({v['fecha']})" if v.get("fecha") else "")
+                       + "\n", "titulo")
+            for c in v.get("cambios", []):
+                txt.insert("end", f"  •  {c}\n")
+            txt.insert("end", "\n")
+        txt.tag_configure("titulo", font=(FUENTE_UI, 10, "bold"))
+        txt.configure(state="disabled")
+        txt.pack(fill="both", expand=True)
+        sola = actualizacion.puede_instalarse_sola()
+        if not sola:
+            ttk.Label(f, text="Se abrirá la página de descarga en el navegador.").pack(anchor="w", pady=(6, 0))
+        botones = ttk.Frame(f)
+        botones.pack(fill="x", pady=(10, 0))
+        ttk.Button(botones, text="Actualizar ahora" if sola else "Descargar",
+                   command=lambda: self._actualizar(d)).pack(side="right")
+        ttk.Button(botones, text="Ahora no", command=d.destroy).pack(side="right", padx=6)
+
+    def _actualizar(self, d):
+        d.destroy()
+        if not actualizacion.puede_instalarse_sola():
+            webbrowser.open(actualizacion.PAGINA)
+            return
+        self.estado.set("Descargando la actualización…")
+        self.config(cursor="watch")
+
+        self._en_segundo_plano(
+            lambda: actualizacion.descargar_exe(Path(sys.executable).with_name("GEARLAB-nuevo.exe")),
+            lambda nuevo, error: self._fallo_descarga(error) if error else self._instalar(nuevo))
+
+    def _fallo_descarga(self, error):
+        self.config(cursor="")
+        self.estado.set("No se pudo descargar la actualización.")
+        if messagebox.askyesno("Actualizaciones", f"No se pudo instalar la actualización automáticamente:\n{error}"
+                               "\n\n¿Abrir la página de descarga en el navegador?"):
+            webbrowser.open(actualizacion.PAGINA)
+
+    def _instalar(self, nuevo):
+        self.config(cursor="")
+        if messagebox.askyesno("Actualizaciones", "La actualización se descargó correctamente.\n"
+                               "GEARLAB se cerrará y se abrirá de nuevo con la versión nueva.\n\n"
+                               "¿Guardar los datos de las cajas antes de cerrar?"):
+            self.guardar()
+        actualizacion.instalar_y_reiniciar(nuevo)
+        self.destroy()
+
     def _dialogo(self, titulo):
         d = tk.Toplevel(self)
         d.title(titulo)
